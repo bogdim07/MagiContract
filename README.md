@@ -5,7 +5,7 @@ MagicContract este o aplicație desktop pentru generarea și formatarea contract
 Proiect de învățare, scris în C++ cu Qt. Șabloanele se salvează în SQLite.
 
 ## Stare
-- **Faza 4 (`v0.4`, în lucru):** șabloanele se salvează în fișiere `.db` (SQLite), meniul File cu Open recent, backup automat cu restaurare și ștergere, și închiderea cu confirmare.
+- **Faza 4 (`v0.4`):** șabloanele se salvează în fișiere `.db` (SQLite), meniul File cu Open recent, backup automat cu restaurare și ștergere, și închiderea cu confirmare.
 
 - **Faza 3 (`v0.3`):** biblioteca de clauze din `templates/`, șablon din clauze, contracte cu text propriu, clienți salvați în șablon și interfață în trei panouri.
 - **Faza 2 (`v0.2`):** formularul generat din variabilele `{{...}}` și preview-ul contractului completat.

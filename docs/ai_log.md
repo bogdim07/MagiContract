@@ -115,7 +115,7 @@ Acest fișier notează, pentru fiecare fază, ce i-am cerut AI-ului, ce a genera
 - **Ce nu am înțeles încă (de revizuit):** `QDockWidget` și `QTabWidget`, `QSignalBlocker`, `QSignalSpy`, `enum class` și `switch` pe enum.
 - **Commit / tag:** tag `v0.3` pe commit-ul Fazei 3 (hash-ul se vede cu `git log`), publicat pe GitHub
 
-## Faza 4: persistență cu SQLite, recente și backup (`v0.4`, în lucru)
+## Faza 4: persistență cu SQLite, recente și backup (`v0.4`)
 
 - **Data:** 2026-12-24
 - **Ce am cerut AI-ului:** `DatabaseManager` (deschidere, salvare și încărcare a fișierului `.db` al șablonului), schema din `docs/03_baza_date.md`, meniul File cu fișierele recente, backup-ul automat cu restaurare și ștergere, și teste automate. Am confirmat schema, cele cinci decizii inițiale și politica de backup. Am cerut în plus o opțiune de ștergere definitivă a backup-ului, în meniul backup.
@@ -141,4 +141,4 @@ Acest fișier notează, pentru fiecare fază, ce i-am cerut AI-ului, ce a genera
   - Salvarea rescrie tot șablonul într-o tranzacție, nu incremental. Motivul: e mai simplu, iar volumul este mic.
   - Am respins `QInputDialog` pentru ștergere (am ales submeniu și confirmare) și suprascrierea la restaurare (am ales refuzul).
 - **Ce nu am înțeles încă (de revizuit):** `QSqlQuery`, `bindValue`, tranzacțiile și `ON DELETE CASCADE`, `QUuid` pentru conexiuni cu nume unic.
-- **Commit / tag:** (se completează după commit și tag `v0.4`)
+- **Commit / tag:** `78926547` pe `feature/sqlite`, merge în `main` prin PR, tag `v0.4` pe commit-ul de merge
