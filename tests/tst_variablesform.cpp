@@ -3,6 +3,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMap>
+#include <QSignalSpy>
 #include <QString>
 #include <QTest>
 
@@ -15,6 +16,9 @@ private slots:
     void keepsTypedValuesWhenRebuilding();
     void rebuildingReplacesOldFields();
     void duplicateNamesGiveOneField();
+    void sameNamesKeepTheSameFields();
+    void setValuesFillsEveryFieldWithoutSignal();
+    void userEditEmitsValuesChanged();
 };
 
 void TstVariablesForm::createsOneFieldPerVariable()
@@ -68,6 +72,44 @@ void TstVariablesForm::duplicateNamesGiveOneField()
     VariablesForm form;
     form.setVariables({QStringLiteral("A"), QStringLiteral("A")});
     QCOMPARE(form.findChildren<QLineEdit *>().size(), qsizetype(1));
+}
+
+void TstVariablesForm::sameNamesKeepTheSameFields()
+{
+    VariablesForm form;
+    form.setVariables({QStringLiteral("A"), QStringLiteral("B")});
+    QLineEdit *first = form.findChild<QLineEdit *>(QStringLiteral("A"));
+    QVERIFY(first);
+
+    // Aceleași nume: nu se reconstruiește nimic, deci același widget.
+    form.setVariables({QStringLiteral("A"), QStringLiteral("B")});
+    QCOMPARE(form.findChild<QLineEdit *>(QStringLiteral("A")), first);
+}
+
+void TstVariablesForm::setValuesFillsEveryFieldWithoutSignal()
+{
+    VariablesForm form;
+    form.setVariables({QStringLiteral("NUME"), QStringLiteral("DATA")});
+    form.findChild<QLineEdit *>(QStringLiteral("DATA"))->setText(QStringLiteral("veche"));
+
+    QSignalSpy spy(&form, &VariablesForm::valuesChanged);
+    const QMap<QString, QString> newValues{{QStringLiteral("NUME"), QStringLiteral("Ion")}};
+    form.setValues(newValues);
+
+    QCOMPARE(spy.count(), 0);
+    QCOMPARE(form.findChild<QLineEdit *>(QStringLiteral("NUME"))->text(), QStringLiteral("Ion"));
+    // DATA lipsește din dicționar, deci câmpul se golește.
+    QCOMPARE(form.findChild<QLineEdit *>(QStringLiteral("DATA"))->text(), QString());
+}
+
+void TstVariablesForm::userEditEmitsValuesChanged()
+{
+    VariablesForm form;
+    form.setVariables({QStringLiteral("NUME")});
+
+    QSignalSpy spy(&form, &VariablesForm::valuesChanged);
+    form.findChild<QLineEdit *>(QStringLiteral("NUME"))->setText(QStringLiteral("Ion"));
+    QCOMPARE(spy.count(), 1);
 }
 
 QTEST_MAIN(TstVariablesForm)

@@ -29,13 +29,14 @@ Un utilizator care redactează contracte tip (de exemplu, de prestări servicii)
 MVP-ul este versiunea minimă care funcționează cap-coadă. Dacă una dintre funcțiile de mai jos lipsește, aplicația nu este considerată gata.
 
 ### 4.1. Biblioteca de clauze
-- Clauzele sunt fișiere în `templates/`, în format text sau HTML, câte un fișier per clauză.
+- Clauzele sunt fișiere `.txt` în `templates/`, câte un fișier per clauză. Prima linie este titlul clauzei, restul este textul ei.
 - Aplicația afișează lista clauzelor disponibile.
 
 ### 4.2. Șabloane
 - Creez un șablon nou din una sau mai multe clauze din bibliotecă.
 - Pot adăuga, șterge, muta sus sau muta jos clauzele din șablon.
 - Pot edita textul clauzelor din șablon. Modificarea nu schimbă fișierele din `templates/`.
+- Pot deschide un fișier `.txt`, care devine o clauză nouă în șablon. Pot salva clauza sau contractul selectat într-un fișier `.txt`.
 - La crearea unui șablon nou, aleg locul fișierului `.db`. Fiecare șablon are propriul fișier.
 - Aplicația ține o listă cu șabloanele deschise recent, ca să le pot redeschide.
 

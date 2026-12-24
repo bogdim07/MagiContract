@@ -1,0 +1,3 @@
+Durata contractului
+Contractul se încheie pentru o perioadă de {{DURATA_ANI}} ani, începând cu data de {{DATA_INCEPERII}}.
+Prelungirea contractului se face numai prin act adițional, încheiat în scris.

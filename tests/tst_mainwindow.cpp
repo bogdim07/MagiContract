@@ -1,12 +1,16 @@
 #include "ui/MainWindow.h"
 #include "ui/VariablesForm.h"
 
+#include <QAction>
 #include <QApplication>
+#include <QDockWidget>
 #include <QFile>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
@@ -40,20 +44,25 @@ static void writeTextFile(const QString &path, const QString &text)
     QVERIFY(file.write(bytes) == bytes.size());
 }
 
-// Scrie un contract cu variabila NUME, construiește formularul, completează NUME
-// și generează preview-ul. Lasă fereastra într-o stare „cu formular completat".
-static void fillContractWithName(MainWindow &window, const QString &value)
+// Folderul cu clauzele de arendare, din proiect.
+static QString libraryDir()
 {
-    auto *editor = window.findChild<QPlainTextEdit *>("editor");
-    auto *detectButton = window.findChild<QPushButton *>("detectButton");
-    auto *generateButton = window.findChild<QPushButton *>("generateButton");
-    auto *form = window.findChild<VariablesForm *>("form");
-    QVERIFY(editor && detectButton && generateButton && form);
+    return QStringLiteral(MAGIC_TEMPLATES_DIR);
+}
 
-    editor->setPlainText(QStringLiteral("Contract cu {{NUME}}"));
-    QTest::mouseClick(detectButton, Qt::LeftButton);
-    form->findChild<QLineEdit *>(QStringLiteral("NUME"))->setText(value);
-    QTest::mouseClick(generateButton, Qt::LeftButton);
+// Găsește un widget după numele lui.
+template <typename T>
+static T *find(MainWindow &window, const char *name)
+{
+    return window.findChild<T *>(QString::fromLatin1(name));
+}
+
+// Completează un câmp din formular, ca și cum l-ar scrie utilizatorul.
+static void typeInField(MainWindow &window, const char *name, const QString &value)
+{
+    auto *field = window.findChild<QLineEdit *>(QString::fromLatin1(name));
+    QVERIFY(field);
+    field->setText(value);
 }
 
 class TstMainWindow : public QObject
@@ -61,169 +70,355 @@ class TstMainWindow : public QObject
     Q_OBJECT
 
 private slots:
-    void detectButtonBuildsFormFields();
-    void generatePreviewFillsValues();
-    void loadFileClearsFormAndPreview();
-    void loadFileKeepsStateWhenDiscardIsCancelled();
-    void loadFileWithoutChangesDoesNotAsk();
-    void loadingMissingFileKeepsStateAndShowsError();
+    void layoutHasThreePanels();
+    void libraryShowsClausesFromFolder();
+    void addLibraryClauseCopiesIt();
+    void moveAndRemoveTemplateClauses();
+    void newContractShowsFormAndPreview();
+    void editingContractLeavesTemplateAlone();
+    void formChangesUpdatePreviewAutomatically();
+    void switchingSelectionKeepsEdits();
+    void contractsKeepTheirOwnValues();
+    void saveClientAndFillFormFromIt();
+    void addClauseFromFileAddsTitledClause();
+    void openingFileWithoutTitleShowsErrorAndChangesNothing();
+    void saveSelectionWritesTitleAndBody();
+    void saveActionFollowsSelection();
     void closingWithoutChangesDoesNotAsk();
     void closingWithChangesCanBeDiscarded();
     void closingWithChangesCanBeCancelled();
 };
 
-void TstMainWindow::detectButtonBuildsFormFields()
+void TstMainWindow::layoutHasThreePanels()
 {
-    MainWindow window;
+    MainWindow window(libraryDir());
     window.show();
 
-    auto *editor = window.findChild<QPlainTextEdit *>("editor");
-    auto *detectButton = window.findChild<QPushButton *>("detectButton");
-    auto *form = window.findChild<VariablesForm *>("form");
-    QVERIFY(editor && detectButton && form);
+    QVERIFY(find<QDockWidget>(window, "leftDock"));
+    QVERIFY(find<QDockWidget>(window, "rightDock"));
 
-    editor->setPlainText(QStringLiteral("Contract {{NUME_CLIENT}} si {{NUME_CLIENT}}, {{DATA}}."));
-    QTest::mouseClick(detectButton, Qt::LeftButton);
-
-    // Un câmp pentru fiecare variabilă, fără duplicate.
-    QCOMPARE(form->findChildren<QLineEdit *>().size(), qsizetype(2));
-    QVERIFY(form->findChild<QLineEdit *>(QStringLiteral("NUME_CLIENT")));
-    QVERIFY(form->findChild<QLineEdit *>(QStringLiteral("DATA")));
+    auto *tabs = find<QTabWidget>(window, "tabs");
+    QVERIFY(tabs);
+    QCOMPARE(tabs->count(), 2);
+    QCOMPARE(tabs->tabText(0), QStringLiteral("Editor"));
+    QCOMPARE(tabs->tabText(1), QStringLiteral("Preview"));
 }
 
-void TstMainWindow::generatePreviewFillsValues()
+void TstMainWindow::libraryShowsClausesFromFolder()
 {
-    MainWindow window;
+    MainWindow window(libraryDir());
     window.show();
 
-    auto *editor = window.findChild<QPlainTextEdit *>("editor");
-    auto *preview = window.findChild<QPlainTextEdit *>("preview");
-    auto *detectButton = window.findChild<QPushButton *>("detectButton");
-    auto *generateButton = window.findChild<QPushButton *>("generateButton");
-    auto *form = window.findChild<VariablesForm *>("form");
-    QVERIFY(editor && preview && detectButton && generateButton && form);
-
-    editor->setPlainText(QStringLiteral("Contract cu {{NUME_CLIENT}}, suma {{SUMA}}."));
-    QTest::mouseClick(detectButton, Qt::LeftButton);
-
-    // Completăm doar numele. SUMA rămâne goală, deci în preview trebuie să rămână {{SUMA}}.
-    form->findChild<QLineEdit *>(QStringLiteral("NUME_CLIENT"))->setText(QStringLiteral("Ion Popescu"));
-    QTest::mouseClick(generateButton, Qt::LeftButton);
-
-    QCOMPARE(preview->toPlainText(), QStringLiteral("Contract cu Ion Popescu, suma {{SUMA}}."));
-
-    // Preview-ul nu schimbă textul din editor.
-    QCOMPARE(editor->toPlainText(), QStringLiteral("Contract cu {{NUME_CLIENT}}, suma {{SUMA}}."));
+    auto *library = find<QListWidget>(window, "libraryList");
+    QVERIFY(library);
+    QCOMPARE(library->count(), 5);
+    QCOMPARE(library->item(0)->text(), QString::fromUtf8("Părțile contractante"));
 }
 
-void TstMainWindow::loadFileClearsFormAndPreview()
+void TstMainWindow::addLibraryClauseCopiesIt()
+{
+    MainWindow window(libraryDir());
+    window.show();
+
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *clauses = find<QListWidget>(window, "clauseList");
+    auto *addButton = find<QPushButton>(window, "addClauseButton");
+    auto *editor = find<QPlainTextEdit>(window, "editor");
+    QVERIFY(library && clauses && addButton && editor);
+
+    library->setCurrentRow(1);
+    QTest::mouseClick(addButton, Qt::LeftButton);
+
+    QCOMPARE(clauses->count(), 1);
+    QCOMPARE(clauses->item(0)->text(), QString::fromUtf8("Obiectul arendării"));
+    // Clauza nou adăugată este selectată, deci editorul arată textul ei și se poate edita.
+    QVERIFY(editor->toPlainText().startsWith(QString::fromUtf8("ARENDATORUL dă")));
+    QVERIFY(!editor->isReadOnly());
+}
+
+void TstMainWindow::moveAndRemoveTemplateClauses()
+{
+    MainWindow window(libraryDir());
+    window.show();
+
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *clauses = find<QListWidget>(window, "clauseList");
+    auto *addButton = find<QPushButton>(window, "addClauseButton");
+    auto *removeButton = find<QPushButton>(window, "removeClauseButton");
+    auto *moveUpButton = find<QPushButton>(window, "moveUpButton");
+    auto *editor = find<QPlainTextEdit>(window, "editor");
+    QVERIFY(library && clauses && addButton && removeButton && moveUpButton && editor);
+
+    library->setCurrentRow(0);
+    QTest::mouseClick(addButton, Qt::LeftButton);
+    library->setCurrentRow(1);
+    QTest::mouseClick(addButton, Qt::LeftButton);
+    QCOMPARE(clauses->count(), 2);
+
+    // Mutăm a doua clauză în sus. Selecția urmărește clauza mutată.
+    clauses->setCurrentRow(1);
+    QTest::mouseClick(moveUpButton, Qt::LeftButton);
+    QCOMPARE(clauses->item(0)->text(), QString::fromUtf8("Obiectul arendării"));
+    QCOMPARE(clauses->item(1)->text(), QString::fromUtf8("Părțile contractante"));
+    QCOMPARE(clauses->currentRow(), 0);
+
+    // Ștergem clauza selectată. Fără selecție, editorul rămâne gol și fără text editabil.
+    QTest::mouseClick(removeButton, Qt::LeftButton);
+    QCOMPARE(clauses->count(), 1);
+    QCOMPARE(clauses->item(0)->text(), QString::fromUtf8("Părțile contractante"));
+    QVERIFY(editor->toPlainText().isEmpty());
+    QVERIFY(editor->isReadOnly());
+}
+
+void TstMainWindow::newContractShowsFormAndPreview()
+{
+    MainWindow window(libraryDir());
+    window.show();
+
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *addButton = find<QPushButton>(window, "addClauseButton");
+    auto *newContractButton = find<QPushButton>(window, "newContractButton");
+    auto *contracts = find<QListWidget>(window, "contractList");
+    auto *preview = find<QPlainTextEdit>(window, "preview");
+    auto *form = find<VariablesForm>(window, "form");
+    QVERIFY(library && addButton && newContractButton && contracts && preview && form);
+
+    library->setCurrentRow(0);
+    QTest::mouseClick(addButton, Qt::LeftButton);
+    QTest::mouseClick(newContractButton, Qt::LeftButton);
+
+    QCOMPARE(contracts->count(), 1);
+    QCOMPARE(contracts->item(0)->text(), QStringLiteral("Contract 1"));
+    // Formularul are câte un câmp pentru fiecare variabilă a contractului.
+    QVERIFY(form->findChild<QLineEdit *>(QStringLiteral("NUME_ARENDATOR")));
+    // Fără valori, preview-ul păstrează variabilele.
+    QVERIFY(preview->toPlainText().contains(QString::fromUtf8("Arendatorul: {{NUME_ARENDATOR}}")));
+}
+
+void TstMainWindow::editingContractLeavesTemplateAlone()
+{
+    MainWindow window(libraryDir());
+    window.show();
+
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *clauses = find<QListWidget>(window, "clauseList");
+    auto *addButton = find<QPushButton>(window, "addClauseButton");
+    auto *newContractButton = find<QPushButton>(window, "newContractButton");
+    auto *editor = find<QPlainTextEdit>(window, "editor");
+    auto *form = find<VariablesForm>(window, "form");
+    QVERIFY(library && clauses && addButton && newContractButton && editor && form);
+
+    library->setCurrentRow(0);
+    QTest::mouseClick(addButton, Qt::LeftButton);
+    QTest::mouseClick(newContractButton, Qt::LeftButton);
+
+    // Edităm contractul: apare o variabilă nouă, care trebuie să ajungă în formular.
+    editor->setPlainText(QStringLiteral("Text propriu {{DATA_NOUA}}"));
+    QVERIFY(form->findChild<QLineEdit *>(QStringLiteral("DATA_NOUA")));
+
+    // Clauza din șablon rămâne cu textul original.
+    clauses->setCurrentRow(0);
+    QVERIFY(editor->toPlainText().startsWith(QString::fromUtf8("Arendatorul:")));
+}
+
+void TstMainWindow::formChangesUpdatePreviewAutomatically()
+{
+    MainWindow window(libraryDir());
+    window.show();
+
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *addButton = find<QPushButton>(window, "addClauseButton");
+    auto *newContractButton = find<QPushButton>(window, "newContractButton");
+    auto *preview = find<QPlainTextEdit>(window, "preview");
+    QVERIFY(library && addButton && newContractButton && preview);
+
+    library->setCurrentRow(0);
+    QTest::mouseClick(addButton, Qt::LeftButton);
+    QTest::mouseClick(newContractButton, Qt::LeftButton);
+
+    // Nu apăsăm niciun buton: preview-ul trebuie să se actualizeze singur.
+    typeInField(window, "NUME_ARENDATOR", QStringLiteral("Ion Popescu"));
+    QVERIFY(preview->toPlainText().contains(QString::fromUtf8("Arendatorul: Ion Popescu,")));
+}
+
+void TstMainWindow::switchingSelectionKeepsEdits()
+{
+    MainWindow window(libraryDir());
+    window.show();
+
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *clauses = find<QListWidget>(window, "clauseList");
+    auto *contracts = find<QListWidget>(window, "contractList");
+    auto *addButton = find<QPushButton>(window, "addClauseButton");
+    auto *newContractButton = find<QPushButton>(window, "newContractButton");
+    auto *editor = find<QPlainTextEdit>(window, "editor");
+    QVERIFY(library && clauses && contracts && addButton && newContractButton && editor);
+
+    library->setCurrentRow(0);
+    QTest::mouseClick(addButton, Qt::LeftButton);
+    editor->setPlainText(QStringLiteral("Text editat"));
+
+    // Creăm un contract: copia lui are textul clauzei, cu titlul ei.
+    QTest::mouseClick(newContractButton, Qt::LeftButton);
+    QCOMPARE(editor->toPlainText(), QString::fromUtf8("Părțile contractante\nText editat"));
+
+    // Înapoi la clauză: textul editat e încă acolo.
+    clauses->setCurrentRow(0);
+    QCOMPARE(editor->toPlainText(), QStringLiteral("Text editat"));
+
+    // Și înapoi la contract: textul lui este cel copiat, cu titlul clauzei.
+    contracts->setCurrentRow(0);
+    QCOMPARE(editor->toPlainText(), QString::fromUtf8("Părțile contractante\nText editat"));
+}
+
+void TstMainWindow::contractsKeepTheirOwnValues()
+{
+    MainWindow window(libraryDir());
+    window.show();
+
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *addButton = find<QPushButton>(window, "addClauseButton");
+    auto *newContractButton = find<QPushButton>(window, "newContractButton");
+    auto *contracts = find<QListWidget>(window, "contractList");
+    auto *form = find<VariablesForm>(window, "form");
+    QVERIFY(library && addButton && newContractButton && contracts && form);
+
+    library->setCurrentRow(0);
+    QTest::mouseClick(addButton, Qt::LeftButton);
+    QTest::mouseClick(newContractButton, Qt::LeftButton);
+    typeInField(window, "NUME_ARENDATOR", QStringLiteral("Ion"));
+
+    // Contractul 2 are același formular, dar fără valorile contractului 1.
+    QTest::mouseClick(newContractButton, Qt::LeftButton);
+    QCOMPARE(form->findChild<QLineEdit *>(QStringLiteral("NUME_ARENDATOR"))->text(), QString());
+
+    // Revenim la contractul 1: valoarea „Ion" trebuie să fie din nou acolo.
+    contracts->setCurrentRow(0);
+    QCOMPARE(form->findChild<QLineEdit *>(QStringLiteral("NUME_ARENDATOR"))->text(),
+             QStringLiteral("Ion"));
+}
+
+void TstMainWindow::saveClientAndFillFormFromIt()
+{
+    MainWindow window(libraryDir());
+    window.show();
+
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *addButton = find<QPushButton>(window, "addClauseButton");
+    auto *newContractButton = find<QPushButton>(window, "newContractButton");
+    auto *saveClientButton = find<QPushButton>(window, "saveClientButton");
+    auto *fillButton = find<QPushButton>(window, "fillFormButton");
+    auto *clients = find<QListWidget>(window, "clientList");
+    auto *form = find<VariablesForm>(window, "form");
+    QVERIFY(library && addButton && newContractButton && saveClientButton && fillButton && clients && form);
+
+    library->setCurrentRow(0);
+    QTest::mouseClick(addButton, Qt::LeftButton);
+    QTest::mouseClick(newContractButton, Qt::LeftButton);
+    typeInField(window, "NUME_ARENDATOR", QStringLiteral("Ion Popescu"));
+    typeInField(window, "CUI_ARENDATOR", QStringLiteral("123"));
+
+    // Clientul ia numele din prima variabilă NUME_ care are valoare.
+    QTest::mouseClick(saveClientButton, Qt::LeftButton);
+    QCOMPARE(clients->count(), 1);
+    QCOMPARE(clients->item(0)->text(), QStringLiteral("Ion Popescu"));
+
+    // Contract nou, formular gol. Alegem clientul și completăm formularul.
+    QTest::mouseClick(newContractButton, Qt::LeftButton);
+    QCOMPARE(form->findChild<QLineEdit *>(QStringLiteral("NUME_ARENDATOR"))->text(), QString());
+
+    clients->setCurrentRow(0);
+    QTest::mouseClick(fillButton, Qt::LeftButton);
+    QCOMPARE(form->findChild<QLineEdit *>(QStringLiteral("NUME_ARENDATOR"))->text(),
+             QStringLiteral("Ion Popescu"));
+    QCOMPARE(form->findChild<QLineEdit *>(QStringLiteral("CUI_ARENDATOR"))->text(),
+             QStringLiteral("123"));
+}
+
+void TstMainWindow::addClauseFromFileAddsTitledClause()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString other = dir.filePath(QStringLiteral("altul.txt"));
-    writeTextFile(other, QStringLiteral("Alt text"));
+    const QString path = dir.filePath(QStringLiteral("clauza.txt"));
+    writeTextFile(path, QStringLiteral("Clauza nouă\nText nou"));
 
-    MainWindow window;
+    MainWindow window(libraryDir());
     window.show();
-    fillContractWithName(window, QStringLiteral("Ion"));
 
-    auto *editor = window.findChild<QPlainTextEdit *>("editor");
-    auto *preview = window.findChild<QPlainTextEdit *>("preview");
-    auto *form = window.findChild<VariablesForm *>("form");
-    QCOMPARE(preview->toPlainText(), QStringLiteral("Contract cu Ion"));
+    QVERIFY(window.addClauseFromFile(path));
 
-    // Contractul are modificări nesalvate, deci apare întrebarea. Răspundem „Nu salva".
-    dialogsAnswered = 0;
-    answerMessageBox(QMessageBox::Discard);
-    QVERIFY(window.loadFile(other));
-    QCOMPARE(dialogsAnswered, 1);
-
-    // Fișierul nou e în editor, iar formularul și preview-ul sunt goale.
-    QCOMPARE(editor->toPlainText(), QStringLiteral("Alt text"));
-    QCOMPARE(form->findChildren<QLineEdit *>().size(), qsizetype(0));
-    QVERIFY(preview->toPlainText().isEmpty());
+    auto *clauses = find<QListWidget>(window, "clauseList");
+    auto *editor = find<QPlainTextEdit>(window, "editor");
+    QCOMPARE(clauses->count(), 1);
+    QCOMPARE(clauses->item(0)->text(), QStringLiteral("Clauza nouă"));
+    QCOMPARE(editor->toPlainText(), QStringLiteral("Text nou"));
 }
 
-void TstMainWindow::loadFileKeepsStateWhenDiscardIsCancelled()
+void TstMainWindow::openingFileWithoutTitleShowsErrorAndChangesNothing()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString other = dir.filePath(QStringLiteral("altul.txt"));
-    writeTextFile(other, QStringLiteral("Alt text"));
+    const QString path = dir.filePath(QStringLiteral("fara_titlu.txt"));
+    writeTextFile(path, QStringLiteral("\nText fără titlu"));
 
-    MainWindow window;
-    window.show();
-    fillContractWithName(window, QStringLiteral("Ion"));
-
-    auto *editor = window.findChild<QPlainTextEdit *>("editor");
-    auto *preview = window.findChild<QPlainTextEdit *>("preview");
-    auto *form = window.findChild<VariablesForm *>("form");
-
-    // Anulăm: nu se deschide nimic, iar starea rămâne exact cum era.
-    dialogsAnswered = 0;
-    answerMessageBox(QMessageBox::Cancel);
-    QVERIFY(!window.loadFile(other));
-    QCOMPARE(dialogsAnswered, 1);
-
-    QCOMPARE(editor->toPlainText(), QStringLiteral("Contract cu {{NUME}}"));
-    QCOMPARE(form->findChild<QLineEdit *>(QStringLiteral("NUME"))->text(), QStringLiteral("Ion"));
-    QCOMPARE(preview->toPlainText(), QStringLiteral("Contract cu Ion"));
-}
-
-void TstMainWindow::loadFileWithoutChangesDoesNotAsk()
-{
-    QTemporaryDir dir;
-    QVERIFY(dir.isValid());
-    const QString path = dir.filePath(QStringLiteral("fara_modificari.txt"));
-    writeTextFile(path, QStringLiteral("Text fara modificari"));
-
-    MainWindow window;
+    MainWindow window(libraryDir());
     window.show();
 
-    // Fereastra e nouă și nu are modificări. Nu trebuie să apară nicio întrebare:
-    // dacă ar apărea, testul s-ar bloca și l-ar opri limita de timp din CTest.
-    QVERIFY(window.loadFile(path));
-
-    auto *editor = window.findChild<QPlainTextEdit *>("editor");
-    QCOMPARE(editor->toPlainText(), QStringLiteral("Text fara modificari"));
-}
-
-void TstMainWindow::loadingMissingFileKeepsStateAndShowsError()
-{
-    QTemporaryDir dir;
-    QVERIFY(dir.isValid());
-    const QString first = dir.filePath(QStringLiteral("contract.txt"));
-    writeTextFile(first, QStringLiteral("Contract cu {{NUME}}"));
-
-    MainWindow window;
-    window.show();
-
-    // Deschidem un fișier, ca fereastra să nu aibă modificări nesalvate.
-    QVERIFY(window.loadFile(first));
-    auto *editor = window.findChild<QPlainTextEdit *>("editor");
-    auto *preview = window.findChild<QPlainTextEdit *>("preview");
-    auto *form = window.findChild<VariablesForm *>("form");
-    auto *detectButton = window.findChild<QPushButton *>("detectButton");
-    auto *generateButton = window.findChild<QPushButton *>("generateButton");
-    QTest::mouseClick(detectButton, Qt::LeftButton);
-    form->findChild<QLineEdit *>(QStringLiteral("NUME"))->setText(QStringLiteral("Ion"));
-    QTest::mouseClick(generateButton, Qt::LeftButton);
-
-    // Fișierul nu există. Apare mesajul de eroare, pe care îl închidem cu „Ok".
     dialogsAnswered = 0;
     answerMessageBox(QMessageBox::Ok);
-    QVERIFY(!window.loadFile(dir.filePath(QStringLiteral("nu_exista.txt"))));
+    QVERIFY(!window.addClauseFromFile(path));
     QCOMPARE(dialogsAnswered, 1);
 
-    // Nimic nu s-a schimbat.
-    QCOMPARE(editor->toPlainText(), QStringLiteral("Contract cu {{NUME}}"));
-    QCOMPARE(form->findChild<QLineEdit *>(QStringLiteral("NUME"))->text(), QStringLiteral("Ion"));
-    QCOMPARE(preview->toPlainText(), QStringLiteral("Contract cu Ion"));
+    auto *clauses = find<QListWidget>(window, "clauseList");
+    QCOMPARE(clauses->count(), 0);
+}
+
+void TstMainWindow::saveSelectionWritesTitleAndBody()
+{
+    MainWindow window(libraryDir());
+    window.show();
+
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *addButton = find<QPushButton>(window, "addClauseButton");
+    auto *clauses = find<QListWidget>(window, "clauseList");
+    auto *editor = find<QPlainTextEdit>(window, "editor");
+    QVERIFY(library && addButton && clauses && editor);
+
+    library->setCurrentRow(0);
+    QTest::mouseClick(addButton, Qt::LeftButton);
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString out = dir.filePath(QStringLiteral("iesire.txt"));
+    QVERIFY(window.saveSelectedTo(out));
+
+    // Fișierul conține titlul, pe prima linie, apoi textul clauzei.
+    QFile file(out);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    QCOMPARE(QString::fromUtf8(file.readAll()), clauses->item(0)->text() + QStringLiteral("\n") + editor->toPlainText());
+}
+
+void TstMainWindow::saveActionFollowsSelection()
+{
+    MainWindow window(libraryDir());
+    window.show();
+
+    auto *action = find<QAction>(window, "saveAction");
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *addButton = find<QPushButton>(window, "addClauseButton");
+    QVERIFY(action && library && addButton);
+
+    // Fără nimic selectat, Save nu are ce salva.
+    QVERIFY(!action->isEnabled());
+
+    library->setCurrentRow(0);
+    QTest::mouseClick(addButton, Qt::LeftButton);
+    QVERIFY(action->isEnabled());
 }
 
 void TstMainWindow::closingWithoutChangesDoesNotAsk()
 {
-    MainWindow window;
+    MainWindow window(libraryDir());
     window.show();
 
     // Nu apare niciun dialog. Dacă ar apărea, testul s-ar bloca și l-ar opri limita de timp din CTest.
@@ -233,12 +428,15 @@ void TstMainWindow::closingWithoutChangesDoesNotAsk()
 
 void TstMainWindow::closingWithChangesCanBeDiscarded()
 {
-    MainWindow window;
+    MainWindow window(libraryDir());
     window.show();
 
-    auto *editor = window.findChild<QPlainTextEdit *>("editor");
-    QVERIFY(editor);
-    editor->setPlainText(QStringLiteral("Text nesalvat"));
+    // Adăugarea unei clauze schimbă șablonul.
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *addButton = find<QPushButton>(window, "addClauseButton");
+    QVERIFY(library && addButton);
+    library->setCurrentRow(0);
+    QTest::mouseClick(addButton, Qt::LeftButton);
 
     dialogsAnswered = 0;
     answerMessageBox(QMessageBox::Discard);
@@ -249,12 +447,14 @@ void TstMainWindow::closingWithChangesCanBeDiscarded()
 
 void TstMainWindow::closingWithChangesCanBeCancelled()
 {
-    MainWindow window;
+    MainWindow window(libraryDir());
     window.show();
 
-    auto *editor = window.findChild<QPlainTextEdit *>("editor");
-    QVERIFY(editor);
-    editor->setPlainText(QStringLiteral("Text nesalvat"));
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *addButton = find<QPushButton>(window, "addClauseButton");
+    QVERIFY(library && addButton);
+    library->setCurrentRow(0);
+    QTest::mouseClick(addButton, Qt::LeftButton);
 
     dialogsAnswered = 0;
     answerMessageBox(QMessageBox::Cancel);

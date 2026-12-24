@@ -7,13 +7,13 @@ Aplicația este împărțită în trei straturi. Fiecare strat are o singură re
 ```
 +--------------------------------------------------+
 |  UI (Qt Widgets)                  src/ui/        |
-|  fereastra, editor, preview, formular            |
+|  panouri: biblioteca, editor, preview, formular  |
 +-------------------------+------------------------+
                           | apeleaza
 +-------------------------v------------------------+
 |  Core (logica)                    src/core/      |
-|  TemplateEngine: variabile, inlocuire            |
-|  Document: text, fisier, modificari nesalvate    |
+|  TextFile, ClauseLibrary, TemplateEngine         |
+|  Template, Contract, SavedClient                 |
 +-------------------------+------------------------+
                           | apeleaza
 +-------------------------v------------------------+
@@ -24,9 +24,9 @@ Aplicația este împărțită în trei straturi. Fiecare strat are o singură re
 
 ### Ce face fiecare strat
 
-- **UI**: afișează lucrurile și preia acțiunile utilizatorului (click, tastare). Nu conține reguli despre contracte. Nu știe cum se parsează o variabilă și nu știe cum arată tabelele din baza de date. Dialogurile de fișiere, mesajele de eroare și formularul cu câmpuri sunt în UI.
-- **Core**: conține regulile aplicației. Parsează variabilele, înlocuiește valorile, citește și salvează documentele text (UTF-8), ține evidența modificărilor nesalvate. Din fazele următoare gestionează șabloanele, contractele și exportul PDF. Nu depinde de nicio fereastră (`QWidget`, `QMainWindow`, `QDialog`). Astfel poate fi testat fără să pornească interfața.
-- **Storage**: citește și scrie în SQLite, în fișierul `.db` al șablonului deschis. Nu știe ce înseamnă o variabilă. Doar păstrează și returnează date. Stratul apare din Faza 4.
+- **UI**: afișează lucrurile și preia acțiunile utilizatorului (click, tastare, schimbarea selecției). Nu conține reguli despre contracte. Nu știe cum se parsează o variabilă și nu știe cum arată tabelele din baza de date. Dialogurile de fișiere, mesajele de eroare, panourile și formularul sunt în UI.
+- **Core**: conține regulile aplicației. Citește fișierele text (UTF-8), citește biblioteca de clauze, ține șablonul, contractele și clienții, parsează variabilele și înlocuiește valorile. Nu depinde de nicio fereastră (`QWidget`, `QMainWindow`, `QDialog`). Astfel poate fi testat fără să pornească interfața.
+- **Storage**: citește și scrie în SQLite, în fișierul `.db` al șablonului deschis. Nu știe ce înseamnă o variabilă. Doar păstrează și returnează date. Stratul apare din Faza 4. Până atunci, șablonul există doar în memorie.
 
 ### Reguli de dependență
 
@@ -39,17 +39,17 @@ Aplicația este împărțită în trei straturi. Fiecare strat are o singură re
 
 Numele claselor din cod sunt traducerea directă a termenilor din `01_cerinte.md`. Coloana „Faza" arată când apare clasa în cod.
 
-| Termen (documentație) | Clasă (cod)     | Ce reprezintă                                                              | Faza |
-|-----------------------|-----------------|----------------------------------------------------------------------------|------|
-| Variabilă             | (un `QString`)  | Numele dintre acolade, de exemplu `NUME_CLIENT`                            | 1    |
-| Detectarea variabilelor | `TemplateEngine` | Găsește variabilele `{{...}}` dintr-un text, fără duplicate, și le înlocuiește cu valori | 1, 2 |
-| Document              | `Document`      | Textul din editor, fișierul asociat și dacă are modificări nesalvate       | 1    |
-| Formular              | `VariablesForm` | Câte un câmp pentru fiecare variabilă; dă înapoi valorile ca dicționar     | 2    |
-| Clauză                | `Clause`        | Un text reutilizabil, citit dintr-un fișier din `templates/`               | 3    |
-| Șablon                | `Template`      | Lista ordonată de clauze, cu fișierul `.db` propriu                        | 3    |
-| Contract              | `Contract`      | Un document generat dintr-un șablon, cu textul și valorile lui            | 3    |
-| Client salvat         | `SavedClient`   | Un set de valori reutilizabil, păstrat în fișierul `.db` al șablonului     | 3    |
-| Tip de contract       | `ContractType`  | Model gata făcut din bibliotecă. Intră după MVP, vezi `01_cerinte.md`      | după MVP |
+| Termen (documentație) | Clasă (cod)                  | Ce reprezintă                                                                    | Faza     |
+|-----------------------|------------------------------|----------------------------------------------------------------------------------|----------|
+| Clauză                | `Clause`, `ClauseLibrary`    | Un fișier `.txt` din `templates/`: prima linie este titlul, restul este textul  | 3        |
+| Șablon                | `Template`                   | Clauzele în ordine, contractele generate și clienții salvați                     | 3        |
+| Contract              | `Contract`                   | Copie a textului șablonului, cu text propriu și valorile din formular            | 3        |
+| Client salvat         | `SavedClient`                | Un nume și valorile lui, păstrate în șablon                                      | 3        |
+| Variabilă             | (un `QString`)              | Numele dintre acolade, de exemplu `NUME_CLIENT`                                  | 1        |
+| Detectarea variabilelor | `TemplateEngine`           | Găsește variabilele `{{...}}` dintr-un text și le înlocuiește cu valori          | 1, 2     |
+| Formular              | `VariablesForm`              | Câte un câmp per variabilă; emite `valuesChanged` când utilizatorul scrie        | 2        |
+| Fișier text           | `TextFile`                   | Citirea și scrierea fișierelor `.txt`, în UTF-8                                  | 1        |
+| Tip de contract       | `ContractType`               | Model gata făcut din bibliotecă. Intră după MVP, vezi `01_cerinte.md`            | după MVP |
 
 ## 3. Structura de foldere
 
@@ -57,19 +57,20 @@ Numele claselor din cod sunt traducerea directă a termenilor din `01_cerinte.md
 Proiect PCLP/
 ├── docs/                 documentația (cerințe, arhitectură, baza de date, jurnal AI)
 ├── src/
-│   ├── core/             logica aplicației, fără ferestre: TemplateEngine, Document
+│   ├── core/             logica aplicației, fără ferestre: TextFile, ClauseLibrary,
+│   │                     TemplateEngine, Template, Contract, SavedClient
 │   ├── ui/               interfața Qt: MainWindow, VariablesForm
 │   └── main.cpp          punctul de intrare al aplicației
 ├── tests/                teste automate (Qt Test), câte un fișier tst_*.cpp per clasă
-├── templates/            clauzele, un fișier per clauză (din Faza 3)
+├── templates/            clauzele: câte un fișier .txt per clauză (prima linie = titlul)
 ├── CMakeLists.txt        configurarea build-ului și a testelor
 ├── .gitignore
 └── README.md
 ```
 
-Fișierele de cod din `src/core/` și `src/ui/` sunt perechi `.h` (declarații) și `.cpp` (implementare). Numele fișierului este numele clasei: `Document.h` și `Document.cpp`.
+Fișierele de cod din `src/core/` și `src/ui/` sunt perechi `.h` (declarații) și `.cpp` (implementare). Numele fișierului este numele clasei: `Template.h` și `Template.cpp`. Excepție fac `Clause`, care este o structură simplă fără `.cpp`.
 
-Fișierele `.db` ale șabloanelor nu se află în folderul proiectului. Utilizatorul alege locul fiecărui fișier când creează un șablon nou. Git ignoră toate fișierele `.db`.
+Fișierele `.db` ale șabloanelor nu se află în folderul proiectului. Utilizatorul alege locul fiecărui fișier când creează un șablon nou (Faza 4). Git ignoră toate fișierele `.db`.
 
 ## 4. Convenția pentru variabile
 
@@ -90,39 +91,53 @@ Reguli:
 
 ## 5. Fluxul de date
 
-Fluxul din Faza 1 (deschidere, editare, detectare):
+### 5.1 Fluxul din Faza 3 (în memorie)
+
+Biblioteca și șablonul:
 
 ```
-Fișier .txt (disc)
-   |  Document.load(): citește, verifică UTF-8, normalizează rândurile
+templates/*.txt
+   |  ClauseLibrary.load(): prima linie = titlu, restul = text (UTF-8, \r\n -> \n)
    v
-Editor (UI) --textChanged--> Document.setText()   (ține minte modificările)
-   |
-   |  clic pe „Detectează câmpuri"
-   v
-TemplateEngine.extractVariables() (Core)
-   |
-   v
-Formular (UI): un câmp per variabilă
+Biblioteca (UI) --"Adaugă în șablon"--> Template.addClause() (copie)
+   |                                    |
+   |  Open (.txt)                       v
+   +--ClauseLibrary.parse()-------->  Clauzele șablonului (UI)
 ```
 
-Fluxul din Faza 2 (completare și preview):
+Editorul arată un singur element: clauza din șablon, contractul sau clauza din bibliotecă (doar de citire). Textul scris în editor ajunge imediat în model:
 
 ```
-Formular (UI): utilizatorul scrie valorile
-   |
-   |  clic pe „Generează preview"
-   v
-VariablesForm.values()  --  dicționar: NUME_CLIENT -> "Ion Popescu"
-   |
-   v
-TemplateEngine.render(textul din editor, valorile) (Core)
-   |
-   v
-Preview (UI): textul completat. Textul din editor rămâne neschimbat.
+Editor (UI) --textChanged--> Template.setClauseBody() sau Template.setContractBody()
 ```
 
-Fluxul pentru fazele următoare, la generarea și completarea unui contract:
+Contractele:
+
+```
+"Contract nou" (UI) --> Template.createContract(): copie a textului șablonului
+   |
+   v
+Formular (UI): câte un câmp per variabila contractului
+   |  valuesChanged
+   v
+Template.setContractValue()  -->  Contract.render()  -->  Preview (UI)
+```
+
+Completarea din client:
+
+```
+Clienți salvați (UI) --"Completează formularul"--> Template.applyClient()
+   |                                                   |
+   |                    Contract.fillFrom(): doar câmpurile cu valoare nevidă
+   v                                                   v
+Formular (UI) se reîncarcă din model; preview-ul se actualizează
+```
+
+Save scrie în `.txt` elementul selectat, în același format ca `templates/`. Nu schimbă șablonul.
+
+### 5.2 Fluxul pentru fazele următoare
+
+Generarea și salvarea unui contract, în Faza 4 și după:
 
 ```
 Șablon (Core)
@@ -140,21 +155,7 @@ TemplateEngine (Core)  --  înlocuiește variabilele în text
 Preview (UI)  /  Export PDF (Core)
    |
    v
-Storage (.db-ul șablonului): contractul, textul lui și valorile
-```
-
-Editarea textului unui contract trece același drum: UI → `Contract` (Core) → Storage. Nu atinge `Template`.
-
-Clienții salvați:
-
-```
-Formular (UI): alegi un client salvat
-   |
-   v
-SavedClient (Core)     --  copiază valorile clientului în formular
-   |
-   v
-Storage (.db-ul șablonului)
+Storage (.db-ul șablonului): șablonul, contractele, textul lor și valorile
 ```
 
 ## 6. Convenții de cod
@@ -165,16 +166,25 @@ Storage (.db-ul șablonului)
 - Standardul C++: **C++17**.
 - Tipul de text folosit în Core este `QString`. Are suport UTF-8, deci diacriticele din clauze nu se strică. Nu depinde de ferestre.
 - Testele folosesc Qt Test. Rulare: `ctest --test-dir build --output-on-failure`. Testele de interfață rulează cu `QT_QPA_PLATFORM=offscreen`, fără fereastră pe ecran.
+- Contractele și clienții din șablon se identifică prin index. Listele se pot modifica, deci nu se țin pointeri spre elemente.
 
 ## 7. Decizii luate
 
 - **Trei straturi strict separate**, nu o singură fereastră cu toată logica. Motivul: Core se poate testa fără interfață, iar schimbarea unei părți nu strică celelalte.
-- **Fișierele text se citesc și se scriu în Core** (`Document`), nu în interfață. Motivul: logica de fișier și de modificări nesalvate trebuie testată automat.
+- **Fișierele text se citesc și se scriu prin `TextFile`.** Motivul: regulile de codificare sunt în același loc, iar biblioteca de clauze și salvarea le folosesc pe aceleași.
 - **Fișierele text trebuie să fie UTF-8.** Un fișier care nu este UTF-8 nu se deschide. Motivul: altfel octeții invalizi s-ar înlocui cu `�` la citire și diacriticele s-ar pierde la salvare.
 - **Rândurile se normalizează la `\n`.** La citire, `\r\n` devine `\n`. La salvare se scrie `\n` pe toate sistemele. Motivul: textul din editor arată la fel indiferent de sistemul din care vine fișierul.
+- **Titlul clauzei este prima linie a fișierului.** Titlul apare și în textul șablonului și al contractului, ca rând de titlu deasupra corpului clauzei.
+- **Open adaugă, Save exportă.** Open citește un `.txt` și îl adaugă ca clauză nouă în șablon. Save scrie în `.txt` elementul selectat: clauza, clauza din bibliotecă sau contractul. Motivul: un singur format de fișier, cel din `templates/`.
+- **Editorul arată un singur element și scrie imediat în model.** Motivul: nu există pas de „salvare" între editor și model, deci schimbarea selecției nu pierde nimic.
+- **Formularul și preview-ul se actualizează singuri.** Nu există butoane „Detectează câmpuri" sau „Generează preview". Preview-ul arată doar contractul selectat.
 - **Câmp gol rămâne ca etichetă în preview.** Dacă o variabilă nu are valoare, `{{NUME_CLIENT}}` rămâne în text. Motivul: se vede imediat ce lipsește. Faza 5 adaugă avertismentul pentru câmpurile necompletate.
 - **Înlocuirea se face într-o singură trecere.** Motivul: o valoare care conține `{{DATA}}` nu se înlocuiește a doua oară.
-- **Deschiderea unui fișier trece prin `loadFile()`.** Funcția întreabă întâi de modificările nesalvate, apoi încarcă fișierul și golește formularul și preview-ul. Motivul: se poate testa fără dialogul de fișiere, iar întrebarea nu poate fi ocolită.
-- **Un fișier `.db` per șablon.** Motivul: fiecare șablon și contractele lui formează un pachet independent. Ștergerea sau copierea unui șablon înseamnă operația pe un singur fișier.
+- **Contractul are text propriu**, copiat din șablon la creare. Modificările ulterioare ale șablonului nu-l ating, iar editarea contractului nu schimbă șablonul.
+- **Clientul completează doar câmpurile cu valoare nevidă.** Motivul: un câmp gol în client nu șterge ce a scris deja utilizatorul.
+- **Numele clientului salvat** este prima valoare nevidă dintre variabilele care încep cu `NUME_`, în ordinea din contract. Motivul: șabloanele de arendare folosesc `NUME_ARENDATOR`, nu `NUME_CLIENT`.
+- **Șablonul ține minte dacă s-a schimbat ceva** (`isModified()`). Până în Faza 4, închiderea ferestrei cere confirmare, cu „Închide" sau „Anulează". Motivul: nu există încă unde să salvezi șablonul.
+- **Biblioteca se citește din `templates/`**, folderul dat aplicației la pornire. În dezvoltare, calea vine de la CMake.
+- **Un fișier `.db` per șablon** (Faza 4). Motivul: fiecare șablon și contractele lui formează un pachet independent. Ștergerea sau copierea unui șablon înseamnă operația pe un singur fișier.
 - **Storage în `src/core/`**, nu într-un folder separat. Motivul: structura de foldere din Faza 0 are doar `core` și `ui`. Dacă stratul Storage crește mult, îl mutăm ulterior.
 - **Cod în engleză, documentație în română.** Motivul: numele de clase și funcții din Qt și din documentația C++ sunt în engleză, deci codul rămâne consecvent cu ele.

@@ -1,0 +1,3 @@
+Încetarea contractului
+Contractul încetează la expirarea duratei stabilite sau prin acordul scris al părților.
+Dacă una dintre părți nu își îndeplinește obligațiile, cealaltă parte poate cere rezilierea, cu un preaviz de {{PREAVIZ_ZILE}} zile.

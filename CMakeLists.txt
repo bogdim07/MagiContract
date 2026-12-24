@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(MagicContract VERSION 0.2.0 LANGUAGES CXX)
+project(MagicContract VERSION 0.3.0 LANGUAGES CXX)
 
 # Standardul C++ folosit în tot proiectul.
 set(CMAKE_CXX_STANDARD 17)
@@ -14,13 +14,25 @@ set(CMAKE_AUTOUIC ON)
 # Widgets: ferestre și butoane. Test: modulul Qt Test pentru teste automate.
 find_package(Qt6 REQUIRED COMPONENTS Widgets Test)
 
-# Logica aplicației, fără interfață: șabloane, documente, fișiere.
+# Folderul cu clauzele din proiect. Aplicația și testele îl citesc de aici.
+set(MAGIC_TEMPLATES_PATH "${CMAKE_SOURCE_DIR}/templates")
+
+# Logica aplicației, fără interfață: șabloane, contracte, fișiere.
 # Aplicația și testele folosesc același cod.
 add_library(magiccore STATIC
+    src/core/TextFile.h
+    src/core/TextFile.cpp
     src/core/TemplateEngine.h
     src/core/TemplateEngine.cpp
-    src/core/Document.h
-    src/core/Document.cpp
+    src/core/Clause.h
+    src/core/ClauseLibrary.h
+    src/core/ClauseLibrary.cpp
+    src/core/SavedClient.h
+    src/core/SavedClient.cpp
+    src/core/Contract.h
+    src/core/Contract.cpp
+    src/core/Template.h
+    src/core/Template.cpp
 )
 target_include_directories(magiccore PUBLIC src)
 target_link_libraries(magiccore PUBLIC Qt6::Core)
@@ -36,6 +48,7 @@ target_link_libraries(magicui PUBLIC magiccore Qt6::Widgets)
 
 add_executable(MagicContract src/main.cpp)
 target_link_libraries(MagicContract PRIVATE magicui)
+target_compile_definitions(MagicContract PRIVATE MAGIC_TEMPLATES_DIR="${MAGIC_TEMPLATES_PATH}")
 
 # Teste automate. Rulare: cmake --build build && ctest --test-dir build --output-on-failure
 enable_testing()
@@ -44,9 +57,23 @@ add_executable(test_templateengine tests/tst_templateengine.cpp)
 target_link_libraries(test_templateengine PRIVATE magiccore Qt6::Test)
 add_test(NAME templateengine COMMAND test_templateengine)
 
-add_executable(test_document tests/tst_document.cpp)
-target_link_libraries(test_document PRIVATE magiccore Qt6::Test)
-add_test(NAME document COMMAND test_document)
+add_executable(test_textfile tests/tst_textfile.cpp)
+target_link_libraries(test_textfile PRIVATE magiccore Qt6::Test)
+add_test(NAME textfile COMMAND test_textfile)
+
+add_executable(test_clauselibrary tests/tst_clauselibrary.cpp)
+target_link_libraries(test_clauselibrary PRIVATE magiccore Qt6::Test)
+# Testul citește clauzele reale din templates/ din proiect.
+target_compile_definitions(test_clauselibrary PRIVATE MAGIC_TEMPLATES_DIR="${MAGIC_TEMPLATES_PATH}")
+add_test(NAME clauselibrary COMMAND test_clauselibrary)
+
+add_executable(test_template tests/tst_template.cpp)
+target_link_libraries(test_template PRIVATE magiccore Qt6::Test)
+add_test(NAME template COMMAND test_template)
+
+add_executable(test_contract tests/tst_contract.cpp)
+target_link_libraries(test_contract PRIVATE magiccore Qt6::Test)
+add_test(NAME contract COMMAND test_contract)
 
 add_executable(test_variablesform tests/tst_variablesform.cpp)
 target_link_libraries(test_variablesform PRIVATE magicui Qt6::Test)
@@ -54,6 +81,7 @@ add_test(NAME variablesform COMMAND test_variablesform)
 
 add_executable(test_mainwindow tests/tst_mainwindow.cpp)
 target_link_libraries(test_mainwindow PRIVATE magicui Qt6::Test)
+target_compile_definitions(test_mainwindow PRIVATE MAGIC_TEMPLATES_DIR="${MAGIC_TEMPLATES_PATH}")
 add_test(NAME mainwindow COMMAND test_mainwindow)
 
 # Testele de interfață rulează fără ecran (offscreen). Dacă un dialog rămâne deschis,

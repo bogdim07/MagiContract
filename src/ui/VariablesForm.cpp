@@ -2,6 +2,7 @@
 
 #include <QFormLayout>
 #include <QLineEdit>
+#include <QSignalBlocker>
 
 VariablesForm::VariablesForm(QWidget *parent)
     : QWidget(parent)
@@ -11,6 +12,11 @@ VariablesForm::VariablesForm(QWidget *parent)
 
 void VariablesForm::setVariables(const QStringList &names)
 {
+    // Aceleași variabile în aceeași ordine: păstrăm câmpurile, ca să nu pierdem focusul.
+    if (names == shownNames) {
+        return;
+    }
+
     // Ținem minte valorile scrise până acum, înainte să ștergem câmpurile vechi.
     const QMap<QString, QString> previous = values();
 
@@ -19,6 +25,7 @@ void VariablesForm::setVariables(const QStringList &names)
         formLayout->removeRow(0);
     }
     fields.clear();
+    shownNames.clear();
 
     for (const QString &name : names) {
         if (fields.contains(name)) {
@@ -27,9 +34,20 @@ void VariablesForm::setVariables(const QStringList &names)
 
         QLineEdit *field = new QLineEdit(this);
         field->setObjectName(name);           // testele găsesc câmpul după nume
-        field->setText(previous.value(name)); // păstrăm ce a scris utilizatorul
+        field->setText(previous.value(name)); // înainte de conectare: nu emite valuesChanged
+        connect(field, &QLineEdit::textChanged, this, &VariablesForm::valuesChanged);
         formLayout->addRow(name, field);
         fields.insert(name, field);
+        shownNames.append(name);
+    }
+}
+
+void VariablesForm::setValues(const QMap<QString, QString> &newValues)
+{
+    for (auto it = fields.constBegin(); it != fields.constEnd(); ++it) {
+        // Oprim semnalele câmpului, ca setarea din model să nu pară o editare.
+        QSignalBlocker blocker(it.value());
+        it.value()->setText(newValues.value(it.key()));
     }
 }
 

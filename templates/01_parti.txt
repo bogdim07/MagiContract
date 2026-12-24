@@ -1,0 +1,4 @@
+Părțile contractante
+Arendatorul: {{NUME_ARENDATOR}}, CUI/CNP {{CUI_ARENDATOR}}, domiciliat în {{ADRESA_ARENDATOR}}, denumit în continuare ARENDATOR.
+Arendașul: {{NUME_ARENDAS}}, CUI/CNP {{CUI_ARENDAS}}, domiciliat în {{ADRESA_ARENDAS}}, denumit în continuare ARENDAȘ.
+Părțile convin să încheie prezentul contract de arendare, în condițiile de mai jos.

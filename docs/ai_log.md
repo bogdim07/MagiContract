@@ -91,4 +91,26 @@ Acest fișier notează, pentru fiecare fază, ce i-am cerut AI-ului, ce a genera
   - Preview-ul este un panou read-only sub editor. Faza 3 îl mută într-un tab.
   - Formularul și preview-ul se golesc la deschiderea unui alt fișier. Deschiderea trece prin `loadFile()`, care întreabă întâi de modificări. Întrebarea apare după ce alegi fișierul, nu înainte, ca să nu se pună de două ori în același flux.
 - **Ce nu am înțeles încă (de revizuit):** `QFormLayout`, `QSplitter`, diferența dintre `QMap` și `QHash`, și tipul `qsizetype`.
-- **Commit / tag:** (se completează după commit și tag `v0.2`)
+- **Commit / tag:** `f8c9138`, tag `v0.2`, publicate pe GitHub
+
+## Faza 3: modularitate și interfață de tip IDE (`v0.3`)
+
+- **Data:** 2026-12-24
+- **Ce am cerut AI-ului:** biblioteca de clauze din `templates/`, șablonul din clauze, contracte cu text propriu, clienți salvați per șablon și interfața în trei panouri (`QDockWidget`). Am confirmat șapte decizii. Separat, am ales ca Open și Save să rămână: Open adaugă un fișier ca clauză, Save exportă elementul selectat.
+- **Ce a generat AI-ul:**
+  - Core: `TextFile` (din `Document`), `Clause`, `ClauseLibrary`, `Template`, `Contract`, `SavedClient`.
+  - UI: `MainWindow` rescris cu cele trei panouri. `VariablesForm` are acum semnalul `valuesChanged` și funcția `setValues()`.
+  - `templates/`: cinci fișiere de arendare, cu variabile. Textele sunt pentru test și nu sunt verificate juridic.
+  - Teste: `tst_textfile`, `tst_clauselibrary`, `tst_template` și `tst_contract`, plus extinderi în `tst_variablesform` și `tst_mainwindow`. `Document` și `tst_document` au fost șterse.
+- **Ce am verificat:**
+  - 71 de funcții de test trec (`ctest`).
+  - Build fără avertismente la `-Wall -Wextra -Wpedantic`.
+  - Două sabotaje în UI, prinse de testele de interfață: am scos reîmprospătarea formularului din `showSelection()`, apoi am oprit scrierea valorilor formularului în model. Fiecare a picat un test. După fiecare, am restaurat codul.
+  - Un sabotaj în Core: am scos verificarea valorii nevide la completarea din client. A căzut testul `applyClientKeepsValueWhenClientFieldIsEmpty`.
+- **Ce am modificat eu (decizii):**
+  - Open și Save rămân, cu varianta A.
+  - Numele clientului salvat ia prima valoare nevidă dintre variabilele care încep cu `NUME_`, nu doar `NUME_CLIENT`. Motivul: șabloanele de arendare nu au `NUME_CLIENT`.
+  - Avertizarea la închidere are butoanele „Închide" și „Anulează", fiindcă până în Faza 4 nu există salvare pentru șablon.
+  - Titlul clauzei apare în textul contractului. Decizia nu era în lista inițială.
+- **Ce nu am înțeles încă (de revizuit):** `QDockWidget` și `QTabWidget`, `QSignalBlocker`, `QSignalSpy`, `enum class` și `switch` pe enum.
+- **Commit / tag:** tag `v0.3` pe commit-ul Fazei 3 (hash-ul se vede cu `git log`)

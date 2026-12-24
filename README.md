@@ -1,12 +1,14 @@
 # MagicContract
 
-MagicContract este o aplicație desktop pentru generarea și formatarea contractelor din module de clauze reutilizabile. Construiești un contract din clauze, completezi datele părților într-un formular separat, salvezi contractul local și îl exporți ca PDF.
+MagicContract este o aplicație desktop pentru generarea și formatarea contractelor din module de clauze reutilizabile. Construiești un șablon din clauze, generezi din el contracte și completezi datele părților într-un formular separat.
 
-Proiect de învățare, scris în C++ cu Qt. SQLite pentru stocare vine în fazele următoare.
+Proiect de învățare, scris în C++ cu Qt. SQLite pentru stocare vine în Faza 4.
 
 ## Stare
 
-Faza 2 (`v0.2`): formularul se generează din variabilele `{{...}}` din text, iar butonul „Generează preview" arată contractul completat. Faza 1 (`v0.1`) adaugă editorul, Open și Save pentru fișiere `.txt`, detectarea variabilelor și avertizarea la modificări nesalvate.
+- **Faza 3 (`v0.3`):** biblioteca de clauze din `templates/`, șablon din clauze, contracte cu text propriu, clienți salvați în șablon și interfață în trei panouri. Șablonul există doar în memorie până în Faza 4.
+- **Faza 2 (`v0.2`):** formularul generat din variabilele `{{...}}` și preview-ul contractului completat.
+- **Faza 1 (`v0.1`):** editor, Open și Save pentru fișiere `.txt`, detectarea variabilelor, avertizare la modificări nesalvate.
 
 ## Cerințe
 
@@ -20,9 +22,9 @@ Faza 2 (`v0.2`): formularul se generează din variabilele `{{...}}` din text, ia
 ```
 docs/          cerințe, arhitectură, schema bazei de date, jurnal AI
 src/core/      logica aplicației, fără ferestre
-src/ui/        interfața Qt: fereastra, formularul
+src/ui/        interfața Qt: fereastra și formularul
 tests/         teste automate
-templates/     clauzele contractelor, un fișier per clauză (din Faza 3)
+templates/     clauzele: câte un fișier .txt per clauză, prima linie = titlul
 ```
 
 Documentația detaliată este în folderul `docs/`:

@@ -1,0 +1,3 @@
+Arenda și plata
+ARENDAȘUL plătește ARENDATORULUI o arendă anuală de {{ARENDA_ANUALA}} lei, până la data de {{TERMEN_PLATA}} a fiecărui an.
+Plata se face prin transfer bancar în contul {{IBAN_ARENDATOR}}.
