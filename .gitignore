@@ -1,0 +1,39 @@
+# Build (CMake): tot ce se generează se pune în build/ și nu se urcă
+build/
+cmake-build-*/
+CMakeUserPresets.json
+
+# Executabile și fișiere compilate
+/MagicContract
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dylib
+*.dll
+*.exe
+
+# Qt și Qt Creator
+*.user
+.qtcreator/
+.qmake.stash
+Makefile*
+
+# Baze de date SQLite: datele locale ale utilizatorului, nu codul
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Editoare și sistem de operare
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+
+# Fișiere de planificare locale (nu intră în Git)
+faza_*.md
