@@ -19,6 +19,7 @@ private slots:
     void sameNamesKeepTheSameFields();
     void setValuesFillsEveryFieldWithoutSignal();
     void userEditEmitsValuesChanged();
+    void computedEndDateIsReadOnly();
 };
 
 void TstVariablesForm::createsOneFieldPerVariable()
@@ -110,6 +111,14 @@ void TstVariablesForm::userEditEmitsValuesChanged()
     QSignalSpy spy(&form, &VariablesForm::valuesChanged);
     form.findChild<QLineEdit *>(QStringLiteral("NUME"))->setText(QStringLiteral("Ion"));
     QCOMPARE(spy.count(), 1);
+}
+
+void TstVariablesForm::computedEndDateIsReadOnly()
+{
+    VariablesForm form;
+    form.setVariables({QStringLiteral("DATA_INCEPUT"), QStringLiteral("DATA_SFARSIT")});
+    QVERIFY(!form.findChild<QLineEdit *>(QStringLiteral("DATA_INCEPUT"))->isReadOnly());
+    QVERIFY(form.findChild<QLineEdit *>(QStringLiteral("DATA_SFARSIT"))->isReadOnly());
 }
 
 QTEST_MAIN(TstVariablesForm)

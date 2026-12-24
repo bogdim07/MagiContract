@@ -35,6 +35,11 @@ void VariablesForm::setVariables(const QStringList &names)
         QLineEdit *field = new QLineEdit(this);
         field->setObjectName(name);           // testele găsesc câmpul după nume
         field->setText(previous.value(name)); // înainte de conectare: nu emite valuesChanged
+        // Data de sfârșit se calculează din data de început și durată, deci nu se scrie de mână.
+        if (name == QLatin1String("DATA_SFARSIT")) {
+            field->setReadOnly(true);
+            field->setToolTip(QStringLiteral("Se calculează din data de început și durată."));
+        }
         connect(field, &QLineEdit::textChanged, this, &VariablesForm::valuesChanged);
         formLayout->addRow(name, field);
         fields.insert(name, field);
