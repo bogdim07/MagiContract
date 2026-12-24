@@ -1,8 +1,6 @@
 #ifndef CONTRACT_H
 #define CONTRACT_H
 
-#include "SavedClient.h"
-
 #include <QMap>
 #include <QString>
 #include <QStringList>
@@ -22,6 +20,7 @@ public:
     void setCreatedAt(const QString &timestamp);
 
     QMap<QString, QString> values() const;
+    // Schimbarea datei de început sau a duratei recalculează DATA_SFARSIT: începutul plus durata, în ani.
     void setValue(const QString &name, const QString &value);
 
     // Variabilele din text, fiecare o singură dată. Formularul afișează câte un câmp pentru ele.
@@ -29,13 +28,21 @@ public:
     // Variabilele din text care nu au încă o valoare nevidă, în ordinea din text.
     QStringList missingVariables() const;
 
-    // Completează din client variabilele contractului pentru care clientul are o valoare nevidă.
-    void fillFrom(const SavedClient &client);
+    // Copiază din sursă valorile variabilelor contractului. O valoare goală din sursă nu șterge
+    // ce a scris deja utilizatorul.
+    void fillFrom(const QMap<QString, QString> &source);
 
-    // Textul cu valorile puse. Variabilele fără valoare rămân în text.
-    QString render() const;
+    // Textul cu valorile puse. Variabilele fără valoare rămân în text, ca în preview.
+    // Cu blankForEmpty, ele devin linii de puncte, ca în PDF.
+    QString render(bool blankForEmpty = false) const;
+
+    // Data de sfârșit: începutul plus durata, în ani, în formatul zz.ll.aaaa. Goală dacă lipsește
+    // una dintre valori sau nu se înțelege.
+    static QString endDate(const QString &startText, const QString &durationText);
 
 private:
+    void updateEndDate();
+
     QString contractTitle;
     QString contractBody;
     QString contractCreatedAt;

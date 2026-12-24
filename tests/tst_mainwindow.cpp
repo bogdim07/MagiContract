@@ -478,17 +478,17 @@ void TstMainWindow::switchingSelectionKeepsEdits()
     QTest::mouseClick(addButton, Qt::LeftButton);
     editor->setPlainText(QStringLiteral("Text editat"));
 
-    // Creăm un contract: copia lui are textul clauzei, cu titlul ei.
+    // Creăm un contract: copia lui are doar corpul clauzei, fără titlu.
     QTest::mouseClick(newContractButton, Qt::LeftButton);
-    QCOMPARE(editor->toPlainText(), QString::fromUtf8("Părțile contractante\nText editat"));
+    QCOMPARE(editor->toPlainText(), QStringLiteral("Text editat"));
 
     // Înapoi la clauză: textul editat e încă acolo.
     clauses->setCurrentRow(0);
     QCOMPARE(editor->toPlainText(), QStringLiteral("Text editat"));
 
-    // Și înapoi la contract: textul lui este cel copiat, cu titlul clauzei.
+    // Și înapoi la contract: textul lui este cel copiat, fără titlu.
     contracts->setCurrentRow(0);
-    QCOMPARE(editor->toPlainText(), QString::fromUtf8("Părțile contractante\nText editat"));
+    QCOMPARE(editor->toPlainText(), QStringLiteral("Text editat"));
 }
 
 void TstMainWindow::contractsKeepTheirOwnValues()

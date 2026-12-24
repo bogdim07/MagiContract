@@ -23,7 +23,7 @@ private slots:
     void moveClauseSwapsWithNeighbour();
     void moveClauseAtEdgeFails();
     void setClauseBodyChangesOnlyBody();
-    void textJoinsTitlesAndBodies();
+    void textJoinsBodies();
     void emptyTemplateHasEmptyText();
     void variablesComeFromText();
     void clientsAreStoredInTemplate();
@@ -111,14 +111,14 @@ void TstTemplate::setClauseBodyChangesOnlyBody()
     QCOMPARE(tpl.clauses().at(0).body, QStringLiteral("nouă"));
 }
 
-void TstTemplate::textJoinsTitlesAndBodies()
+void TstTemplate::textJoinsBodies()
 {
     Template tpl;
     tpl.addClause(makeClause(QStringLiteral("Parti"), QStringLiteral("Arendatorul X.")));
-    tpl.addClause(makeClause(QStringLiteral("Durata"), QString())); // fără corp: doar titlul
+    tpl.addClause(makeClause(QStringLiteral("Durata"), QString())); // fără corp: nu intră în text
     tpl.addClause(makeClause(QStringLiteral("Plata"), QStringLiteral("Arenda 100.")));
 
-    QCOMPARE(tpl.text(), QStringLiteral("Parti\nArendatorul X.\n\nDurata\n\nPlata\nArenda 100."));
+    QCOMPARE(tpl.text(), QStringLiteral("Arendatorul X.\n\nArenda 100."));
 }
 
 void TstTemplate::emptyTemplateHasEmptyText()

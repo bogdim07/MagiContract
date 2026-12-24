@@ -9,6 +9,8 @@
 #include <QString>
 #include <QStringList>
 
+class Party;
+
 // Șablonul: clauzele în ordine, contractele generate din el și clienții salvați.
 // Contractele și clienții se identifică prin index, pentru că listele se pot modifica.
 class Template
@@ -29,12 +31,15 @@ public:
     bool moveClause(int index, int step);            // step -1: în sus, +1: în jos
     bool setClauseBody(int index, const QString &body);
 
-    // Textul șablonului: titlul fiecărei clauze, urmat de corp. Clauzele sunt separate printr-o linie goală.
+    // Textul șablonului: corpurile clauzelor, în ordine, separate printr-o linie goală.
+    // Titlurile clauzelor sunt doar în bibliotecă, nu apar în contract.
     QString text() const;
     QStringList variables() const;
 
     // Contractele
-    int createContract(const QString &title);        // copie a textului; întoarce indexul
+    // Contract nou din text. Blocul parcelelor se scrie cu rândurile arendatorului, iar valorile
+    // părților se copiază în formular. Fără părți, blocul apare cu puncte. Întoarce indexul.
+    int createContract(const QString &title, const Party *arendator = nullptr, const Party *arendas = nullptr);
     void addContract(const Contract &contract);      // așa cum e, de exemplu la încărcare
     const QList<Contract> &contracts() const;
     bool setContractBody(int index, const QString &body);
