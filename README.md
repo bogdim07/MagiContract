@@ -60,7 +60,7 @@ Detalii despre clase și decizii: [docs/02_arhitectura.md](docs/02_arhitectura.m
 2. Descarcă proiectul și compilează-l:
 
    ```bash
-   git clone git@github.com:bogdim07/MagicContract.git
+   git clone git@github.com:bogdim07/MagiContract.git
    cd MagicContract
    cmake -S . -B build
    cmake --build build

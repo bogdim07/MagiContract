@@ -187,3 +187,5 @@ Ce s-a făcut, pe commit-uri: fișierul părții (`Party`, `PartyFile`); blocul 
 Verificări: 16 suite C++ cu 180 de funcții de test, plus testul de instalare (17 în CTest). Build strict cu `-Wall -Wextra -Wpedantic`, fără avertismente. Marginile PDF, măsurate pe imaginea paginii: 20 mm pe toate părțile, cu o abatere de cel mult 0,6 mm. Un contract de probă din model, de două pagini, a fost verificat vizual.
 
 Probleme cunoscute: primul rând al paginii următoare rămâne în stratul de text al PDF-ului, tăiat din vedere, deci copierea textului poate duplica un rând. Panoul Părți nu are încă ștergere de parte. Previzualizarea arată marcajele (`#`, `-`, `##`) ca text. Build pe Windows: nu e verificat, se face după 1.0.0.
+
+Pictograma este logo-ul utilizatorului, convertit din `Tumbnail.jpeg` într-un PNG de 256 × 256 px, în `resources/icons/magicontract.png`. Repo-ul de pe GitHub s-a redenumit în `MagiContract`, iar URL-ul de clonare din README s-a actualizat. Numele aplicației rămâne `MagicContract` în cod, în executabil și în folderul de date.
