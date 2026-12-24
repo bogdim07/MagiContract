@@ -52,6 +52,9 @@ Numele claselor din cod sunt traducerea directă a termenilor din `01_cerinte.md
 | Fișier de șablon      | `DatabaseManager`            | Fișierul `.db`: deschidere, salvare și încărcare a șablonului, într-o tranzacție | 4        |
 | Backup                | `BackupManager`              | Copiile de siguranță ale fișierelor `.db`: backup, restaurare și ștergere        | 4        |
 | Fișiere recente       | `RecentFiles`                | Lista ultimelor cinci fișiere deschise, în setările aplicației                   | 4        |
+| Documentul contractului | `ContractHtml`             | HTML-ul contractului pe A4: titlu, clauze ca paragrafe, bloc de semnături        | 5        |
+| Export PDF            | `PdfExporter`                | Scrie HTML-ul în PDF, cu `QTextDocument` și `QPrinter`, pe foaie A4              | 5        |
+| Evidențierea variabilelor | `VariableHighlighter`    | Colorează `{{NUME}}` în editor. Moștenește `QSyntaxHighlighter`                  | 5        |
 | Tip de contract       | `ContractType`               | Model gata făcut din bibliotecă. Intră după MVP, vezi `01_cerinte.md`            | după MVP |
 
 ## 3. Structura de foldere
@@ -62,8 +65,9 @@ Proiect PCLP/
 ├── src/
 │   ├── core/             logica aplicației, fără ferestre: TextFile, ClauseLibrary,
 │   │                     TemplateEngine, Template, Contract, SavedClient,
-│   │                     DatabaseManager, BackupManager, RecentFiles, Timestamp
-│   ├── ui/               interfața Qt: MainWindow, VariablesForm
+│   │                     DatabaseManager, BackupManager, RecentFiles, Timestamp,
+│   │                     ContractHtml, PdfExporter
+│   ├── ui/               interfața Qt: MainWindow, VariablesForm, VariableHighlighter
 │   └── main.cpp          punctul de intrare al aplicației
 ├── tests/                teste automate (Qt Test), câte un fișier tst_*.cpp per clasă
 ├── templates/            clauzele: câte un fișier .txt per clauză (prima linie = titlul)
@@ -204,4 +208,8 @@ Storage (.db-ul șablonului): șablonul, contractele, textul lor și valorile
 - **Save după ce fișierul a fost șters din afara aplicației îl creează din nou.** Motivul: Save nu scrie într-un fișier care nu mai există și nu raportează un succes care nu s-a întâmplat.
 - **Ștergerea backup-ului este definitivă.** Cere confirmare, șterge toate versiunile fișierului și nu atinge fișierul original. Opțiunea a fost cerută explicit, dar fișierul de lucru nu se șterge niciodată din meniul de backup.
 - **Storage în `src/core/`**, nu într-un folder separat. Motivul: structura de foldere din Faza 0 are doar `core` și `ui`. Dacă stratul Storage crește mult, îl mutăm ulterior.
+- **Contractul se transformă întâi în HTML, apoi în PDF** (Faza 5). Motivul: HTML-ul se poate testa fără să scrii PDF, iar scrierea în PDF stă într-un singur loc, `PdfExporter`.
+- **Justificarea paragrafelor se face cu atributul `align="justify"`**, nu cu CSS. Motivul: Qt nu aplică `text-align: justify` din CSS. Marginea de 25 mm se obține cu 5 mm în `QPrinter`, pentru că `QTextDocument::print()` adaugă singur aproximativ 20 mm.
+- **Colorarea variabilelor nu marchează șablonul ca modificat** (Faza 5). Motivul: colorarea e aspect, nu conținut.
+- **Avertismentul pentru câmpurile goale apare în două locuri** (Faza 5): permanent în bara de stare și ca întrebare înainte de export. Motivul: în PDF, variabilele goale rămân ca `{{NUME}}`, iar utilizatorul trebuie să știe asta.
 - **Cod în engleză, documentație în română.** Motivul: numele de clase și funcții din Qt și din documentația C++ sunt în engleză, deci codul rămâne consecvent cu ele.

@@ -1,59 +1,119 @@
 # MagicContract
 
-MagicContract este o aplicație desktop pentru generarea și formatarea contractelor din module de clauze reutilizabile. Construiești un șablon din clauze, generezi din el contracte și completezi datele părților într-un formular separat.
+MagicContract este o aplicație desktop pentru generarea contractelor din clauze reutilizabile. Construiești un șablon din clauze, generezi din el contracte, completezi datele părților într-un formular și exporți contractul ca PDF.
 
-Proiect de învățare, scris în C++ cu Qt. Șabloanele se salvează în SQLite.
+Proiect de învățare, scris în C++17 cu Qt 6 și SQLite.
 
-## Stare
-- **Faza 4 (`v0.4`):** șabloanele se salvează în fișiere `.db` (SQLite), meniul File cu Open recent, backup automat cu restaurare și ștergere, și închiderea cu confirmare.
+## Ce poate face
 
-- **Faza 3 (`v0.3`):** biblioteca de clauze din `templates/`, șablon din clauze, contracte cu text propriu, clienți salvați în șablon și interfață în trei panouri.
-- **Faza 2 (`v0.2`):** formularul generat din variabilele `{{...}}` și preview-ul contractului completat.
-- **Faza 1 (`v0.1`):** editor, Open și Save pentru fișiere `.txt`, detectarea variabilelor, avertizare la modificări nesalvate.
+- **Biblioteca de clauze.** Fiecare clauză este un fișier `.txt` din `templates/`. Prima linie este titlul, restul este textul. Căutarea după titlu găsește clauza dorită, indiferent de majuscule și diacritice.
+- **Șablon.** Adaug clauzele în ordinea dorită, le mut, le șterg sau le editez. Șablonul se salvează într-un fișier `.db` (SQLite), ales de utilizator.
+- **Contracte generate.** Din șablon generez oricâte contracte. Fiecare are propriul text, care se poate edita, și propriile valori din formular.
+- **Variabile.** Un text între acolade duble, de exemplu `{{NUME_ARENDATOR}}`, devine câmp în formular. În editor, variabilele sunt colorate.
+- **Clienți salvați.** Valorile unei părți se salvează în șablon și se refolosesc în alte contracte.
+- **Export PDF.** Contractul se scrie pe foaie A4: titlu, clauze, bloc de semnături și valorile completate. Dacă au rămas câmpuri goale, aplicația întreabă înainte de export, iar bara de stare arată câte câmpuri lipsesc.
+- **Backup.** La fiecare salvare se păstrează ultimele 5 versiuni ale fișierului. Un fișier șters din greșeală se restaurează din meniul File, la Open recent, în submeniul backup.
+
+## Capturi de ecran
+
+Locul pentru capturi: adaugă imaginile în `docs/screenshots/` și leagă-le aici, de exemplu cu `![Fereastra principală](docs/screenshots/fereastra.png)`.
+
+## Arhitectura
+
+Aplicația are trei straturi. Interfața folosește logica, iar logica folosește stocarea. Nu există dependențe în sens invers.
+
+```
++--------------------------------------------------+
+|  Interfața (Qt Widgets)              src/ui/     |
+|  fereastra, editorul, formularul, export PDF     |
++-------------------------+------------------------+
+                          |
++-------------------------v------------------------+
+|  Logica (fără ferestre)              src/core/   |
+|  clauze, șablon, contracte, HTML, PDF            |
++-------------------------+------------------------+
+                          |
++-------------------------v------------------------+
+|  Stocare (SQLite)                    src/core/   |
+|  fișierul .db, backup-uri, fișiere recente       |
++--------------------------------------------------+
+```
+
+Detalii despre clase și decizii: [docs/02_arhitectura.md](docs/02_arhitectura.md).
 
 ## Cerințe
 
-- C++17
-- Qt 6 (modulele Widgets, Sql și Test)
-- CMake 3.16 sau mai nou
-- SQLite 3, prin driverul SQLite din Qt
+- Linux. Build-ul pe Windows se face după versiunea 1.0.
+- Compilator C++17 (g++ sau clang++) și CMake 3.16 sau mai nou.
+- Qt 6 cu modulele Widgets, Sql, PrintSupport și Test (testat cu Qt 6.10.2).
+- Driverul SQLite pentru Qt (`QSQLITE`).
+- Pentru testele PDF: `pdftotext`, din pachetul poppler-utils. Fără el, testele care citesc textul din PDF se sar.
+
+## Build pe Linux, pas cu pas
+
+1. Instalează dependențele (Ubuntu sau Debian):
+
+   ```bash
+   sudo apt install build-essential cmake qt6-base-dev libqt6sql6-sqlite poppler-utils fonts-liberation fonts-dejavu-core
+   ```
+
+2. Descarcă proiectul și compilează-l:
+
+   ```bash
+   git clone git@github.com:bogdim07/MagicContract.git
+   cd MagicContract
+   cmake -S . -B build
+   cmake --build build
+   ```
+
+3. Pornește aplicația:
+
+   ```bash
+   ./build/MagicContract
+   ```
+
+Aplicația își păstrează setările, lista fișierelor recente și backup-urile în `~/.local/share/MagicContract`. Fișierele șabloanelor (`.db`) le alegi tu când creezi un șablon.
+
+## Teste
+
+```bash
+ctest --test-dir build --output-on-failure
+```
+
+Sunt 13 suite de test automate, cu 137 de funcții de test. Testele de interfață rulează fără ecran (`QT_QPA_PLATFORM=offscreen`) și își folosesc fișiere temporare, deci nu ating datele reale.
+
+## Limbă
+
+Interfața este în română. Meniul File are încă etichete în engleză (New, Open, Save As, Import clause, Export selection). Limba interfeței se revede la final.
+
+## Build pe Windows
+
+Urmează după versiunea 1.0.
 
 ## Structură
 
 ```
 docs/          cerințe, arhitectură, schema bazei de date, jurnal AI
 src/core/      logica aplicației, fără ferestre
-src/ui/        interfața Qt: fereastra și formularul
-tests/         teste automate
-templates/     clauzele: câte un fișier .txt per clauză, prima linie = titlul
+src/ui/        interfața Qt: fereastra, editorul, formularul
+tests/         teste automate (Qt Test)
+templates/     clauzele: câte un fișier .txt per clauză
 ```
 
-Documentația detaliată este în folderul `docs/`:
+## Documentație
+
 - [Cerințe și MVP](docs/01_cerinte.md)
 - [Arhitectură](docs/02_arhitectura.md)
 - [Baza de date](docs/03_baza_date.md)
 - [Jurnalul AI](docs/ai_log.md)
 
-## Build pe Linux
+## Versiuni
 
-```bash
-cmake -S . -B build
-cmake --build build
-./build/MagicContract
-```
-
-## Teste
-
-```bash
-cmake --build build
-ctest --test-dir build --output-on-failure
-```
-
-Testele de interfață rulează fără fereastră pe ecran.
-
-## Build pe Windows
-
-Se adaugă la finalul proiectului.
+- **v1.0**: export PDF pe A4, evidențierea variabilelor în editor, căutare în biblioteca de clauze, număr de câmpuri necompletate în bara de stare.
+- **v0.4**: șabloane în fișiere SQLite, Open recent, backup automat cu restaurare și ștergere, închidere cu confirmare.
+- **v0.3**: biblioteca de clauze, contracte cu text propriu, clienți salvați, interfață în trei panouri.
+- **v0.2**: formularul generat din variabile și preview-ul contractului.
+- **v0.1**: editor, Open și Save pentru fișiere `.txt`, detectarea variabilelor.
 
 ## Licență
 

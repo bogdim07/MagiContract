@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(MagicContract VERSION 0.3.0 LANGUAGES CXX)
+project(MagicContract VERSION 1.0.0 LANGUAGES CXX)
 
 # Standardul C++ folosit în tot proiectul.
 set(CMAKE_CXX_STANDARD 17)
