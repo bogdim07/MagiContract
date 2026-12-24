@@ -1,6 +1,8 @@
 #include "MainWindow.h"
 
 #include "core/ClauseLibrary.h"
+#include "core/ContractHtml.h"
+#include "core/PdfExporter.h"
 #include "core/Contract.h"
 #include "core/TemplateEngine.h"
 #include "core/TextFile.h"
@@ -24,6 +26,7 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSignalBlocker>
+#include <QStatusBar>
 #include <QTabWidget>
 #include <QVBoxLayout>
 
@@ -132,9 +135,12 @@ MainWindow::MainWindow(const QString &libraryPath, const QString &dataPath, QWid
     saveClientButton->setObjectName(QStringLiteral("saveClientButton"));
     fillFormButton = new QPushButton(QStringLiteral("Completează formularul"));
     fillFormButton->setObjectName(QStringLiteral("fillFormButton"));
+    exportPdfButton = new QPushButton(QStringLiteral("Exportă PDF"));
+    exportPdfButton->setObjectName(QStringLiteral("exportPdfButton"));
 
     QVBoxLayout *rightLayout = new QVBoxLayout;
     rightLayout->addWidget(form);
+    rightLayout->addWidget(exportPdfButton);
     rightLayout->addWidget(new QLabel(QStringLiteral("Clienți salvați")));
     rightLayout->addWidget(clientList);
     rightLayout->addWidget(saveClientButton);
@@ -162,6 +168,7 @@ MainWindow::MainWindow(const QString &libraryPath, const QString &dataPath, QWid
     connect(newContractButton, &QPushButton::clicked, this, &MainWindow::newContract);
     connect(saveClientButton, &QPushButton::clicked, this, &MainWindow::saveClient);
     connect(fillFormButton, &QPushButton::clicked, this, &MainWindow::fillFormFromClient);
+    connect(exportPdfButton, &QPushButton::clicked, this, &MainWindow::exportPdf);
 
     for (const Clause &clause : library) {
         libraryList->addItem(clause.title);
@@ -520,6 +527,49 @@ void MainWindow::exportSelection()
     }
 }
 
+void MainWindow::exportPdf()
+{
+    if (selection != Selection::Contract) {
+        return;
+    }
+    // Copie, ca să nu depindem de lista de contracte cât timp sunt deschise dialogurile.
+    const Contract contract = tpl.contracts().at(selectedIndex);
+
+    // Câmpurile goale rămân în PDF ca {{NUME}}. Întrebăm înainte, ca să nu exportăm din greșeală.
+    const int missing = contract.missingVariables().size();
+    if (missing > 0) {
+        QMessageBox box(this);
+        box.setIcon(QMessageBox::Question);
+        box.setWindowTitle(QStringLiteral("Exportă PDF"));
+        box.setText((missing == 1 ? QStringLiteral("Mai este un câmp necompletat.")
+                                  : QStringLiteral("Mai sunt %1 câmpuri necompletate.").arg(missing))
+                    + QStringLiteral(" Exporți PDF-ul oricum?"));
+        box.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
+        box.setDefaultButton(QMessageBox::No);
+        box.button(QMessageBox::Yes)->setText(QStringLiteral("Exportă"));
+        box.button(QMessageBox::No)->setText(QStringLiteral("Anulează"));
+        if (static_cast<QMessageBox::StandardButton>(box.exec()) != QMessageBox::Yes) {
+            return;
+        }
+    }
+
+    // Același tip de dialog ca la Save As: instanță proprie, cu sufixul .pdf adăugat automat.
+    QFileDialog dialog(this, QStringLiteral("Exportă contractul în PDF"));
+    dialog.setAcceptMode(QFileDialog::AcceptSave);
+    dialog.setNameFilter(QStringLiteral("PDF (*.pdf)"));
+    dialog.setDefaultSuffix(QStringLiteral("pdf"));
+    dialog.selectFile(contract.title() + QStringLiteral(".pdf"));
+    if (dialog.exec() != QDialog::Accepted || dialog.selectedFiles().isEmpty()) {
+        return;
+    }
+    const QString path = dialog.selectedFiles().first();
+    if (PdfExporter::write(ContractHtml::build(contract), path)) {
+        statusBar()->showMessage(QStringLiteral("PDF exportat: %1").arg(path), 5000);
+    } else {
+        showError(QStringLiteral("Nu am putut scrie PDF-ul:\n%1").arg(path));
+    }
+}
+
 bool MainWindow::confirmDiscardChanges()
 {
     if (!tpl.isModified()) {
@@ -721,6 +771,7 @@ void MainWindow::refreshButtons()
     saveClientButton->setEnabled(contractSelected);
     fillFormButton->setEnabled(contractSelected && clientList->currentRow() >= 0);
     exportAction->setEnabled(selection != Selection::None);
+    exportPdfButton->setEnabled(contractSelected);
 }
 
 // Editarea: textul din editor se scrie imediat în model.

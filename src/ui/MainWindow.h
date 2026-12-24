@@ -53,6 +53,7 @@ private slots:
     void saveFileAs();
     void importClause();
     void exportSelection();
+    void exportPdf();
     void refreshRecentMenu();
     void addLibraryClause();
     void removeTemplateClause();
@@ -125,6 +126,7 @@ private:
     QPushButton *newContractButton = nullptr;
     QPushButton *saveClientButton = nullptr;
     QPushButton *fillFormButton = nullptr;
+    QPushButton *exportPdfButton = nullptr;
     QMenu *recentMenu = nullptr;   // Open recent
     QMenu *backupMenu = nullptr;   // backup: fișierele șterse, restaurare, ștergere
     QMenu *deleteMenu = nullptr;   // Șterge backup

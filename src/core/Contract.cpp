@@ -50,6 +50,17 @@ QStringList Contract::variables() const
     return TemplateEngine::extractVariables(contractBody);
 }
 
+QStringList Contract::missingVariables() const
+{
+    QStringList missing;
+    for (const QString &name : variables()) {
+        if (contractValues.value(name).isEmpty()) {
+            missing.append(name);
+        }
+    }
+    return missing;
+}
+
 void Contract::fillFrom(const SavedClient &client)
 {
     // O valoare goală din client nu șterge ce a scris deja utilizatorul.

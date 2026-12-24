@@ -27,6 +27,7 @@ private slots:
     void applyClientKeepsValueWhenClientFieldIsEmpty();
     void applyClientWithBadIndexFails();
     void newContractGetsCreationTime();
+    void missingVariablesAreTheEmptyOnes();
 };
 
 void TstContract::createdContractCopiesTemplateText()
@@ -137,6 +138,21 @@ void TstContract::newContractGetsCreationTime()
 
     contract.setCreatedAt(QStringLiteral("2020-01-02 03:04:05"));
     QCOMPARE(contract.createdAt(), QStringLiteral("2020-01-02 03:04:05"));
+}
+
+void TstContract::missingVariablesAreTheEmptyOnes()
+{
+    Contract contract(QStringLiteral("T"), QStringLiteral("{{A}} și {{B}} și {{C}}"));
+    QCOMPARE(contract.missingVariables().join(QStringLiteral(",")), QStringLiteral("A,B,C"));
+
+    // O valoare nevidă înseamnă completat. O valoare goală înseamnă încă lipsă.
+    contract.setValue(QStringLiteral("A"), QStringLiteral("1"));
+    contract.setValue(QStringLiteral("B"), QString());
+    QCOMPARE(contract.missingVariables().join(QStringLiteral(",")), QStringLiteral("B,C"));
+
+    contract.setValue(QStringLiteral("B"), QStringLiteral("2"));
+    contract.setValue(QStringLiteral("C"), QStringLiteral("3"));
+    QVERIFY(contract.missingVariables().isEmpty());
 }
 
 QTEST_APPLESS_MAIN(TstContract)

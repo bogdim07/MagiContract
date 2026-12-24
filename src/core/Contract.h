@@ -26,6 +26,8 @@ public:
 
     // Variabilele din text, fiecare o singură dată. Formularul afișează câte un câmp pentru ele.
     QStringList variables() const;
+    // Variabilele din text care nu au încă o valoare nevidă, în ordinea din text.
+    QStringList missingVariables() const;
 
     // Completează din client variabilele contractului pentru care clientul are o valoare nevidă.
     void fillFrom(const SavedClient &client);

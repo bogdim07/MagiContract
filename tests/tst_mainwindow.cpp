@@ -21,6 +21,7 @@
 #include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QPointer>
 #include <QTimer>
 
 #include <memory>
@@ -53,27 +54,48 @@ static void answerMessageBox(QMessageBox::StandardButton button)
     });
 }
 
-// La fel ca answerMessageBox, dar pentru dialogul de fișiere (Deschide, Salvează ca):
-// alege calea și apasă Accept.
-static void answerFileDialog(const QString &path)
+// Scrie calea completă în câmpul de nume al dialogului și apasă Accept, ca un utilizator care tastează
+// calea și apasă Enter. Totul se întâmplă într-un singur pas, deci dialogul nu poate reseta numele între
+// timp. accept() e protejat în QFileDialog, deci îl apelăm prin sistemul de meta-obiecte.
+static void chooseFileNow(QFileDialog *dialog, const QString &path)
 {
-    const int test = testNumber;
-    QTimer::singleShot(0, [path, test]() {
+    QLineEdit *name = dialog->findChild<QLineEdit *>(QStringLiteral("fileNameEdit"));
+    if (!name) {
+        name = dialog->findChild<QLineEdit *>();
+    }
+    if (!name) {
+        return;
+    }
+    name->setText(path);
+    ++dialogsAnswered;
+    QMetaObject::invokeMethod(dialog, "accept");
+}
+
+// La fel ca answerMessageBox, dar pentru dialogul de fișiere (Deschide, Salvează ca, Exportă PDF):
+// alege calea și apasă Accept. Dialogul poate apărea abia după alt dialog, deci verificăm din când
+// în când, până îl găsim (aproximativ 3 secunde).
+static void answerFileDialogWhenShown(const QString &path, int attemptsLeft, int test, int delayMs)
+{
+    QTimer::singleShot(delayMs, [path, attemptsLeft, test]() {
         if (test != testNumber) {
             return;
         }
         for (QWidget *widget : QApplication::topLevelWidgets()) {
             auto *dialog = qobject_cast<QFileDialog *>(widget);
             if (dialog && dialog->isVisible()) {
-                ++dialogsAnswered;
-                dialog->selectFile(path);
-                // accept() e protejat în QFileDialog, deci îl apelăm prin sistemul de meta-obiecte,
-                // exact ca la apăsarea butonului Salvează sau Deschide.
-                QMetaObject::invokeMethod(dialog, "accept");
+                chooseFileNow(dialog, path);
                 return;
             }
         }
+        if (attemptsLeft > 0) {
+            answerFileDialogWhenShown(path, attemptsLeft - 1, test, 10);
+        }
     });
+}
+
+static void answerFileDialog(const QString &path)
+{
+    answerFileDialogWhenShown(path, 300, testNumber, 0);
 }
 
 // Scrie un fișier text UTF-8.
@@ -205,6 +227,10 @@ private slots:
     void openingFileWithoutTitleShowsErrorAndChangesNothing();
     void saveSelectionWritesTitleAndBody();
     void exportActionFollowsSelection();
+    void exportPdfButtonFollowsContractSelection();
+    void exportPdfAsksBeforeExportingIncompleteContract();
+    void exportPdfWritesCompleteContract();
+    void exportPdfCanExportIncompleteContractWhenConfirmed();
 
     void newTemplateCreatesFileAndRecordsIt();
     void newTemplateRefusesExistingFile();
@@ -583,6 +609,100 @@ void TstMainWindow::exportActionFollowsSelection()
 
     QTest::mouseClick(removeButton, Qt::LeftButton);
     QVERIFY(!action->isEnabled());
+}
+
+void TstMainWindow::exportPdfButtonFollowsContractSelection()
+{
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *addButton = find<QPushButton>(window, "addClauseButton");
+    auto *newContractButton = find<QPushButton>(window, "newContractButton");
+    auto *exportButton = find<QPushButton>(window, "exportPdfButton");
+    QVERIFY(library && addButton && newContractButton && exportButton);
+
+    // PDF-ul se exportă doar din contract. Fără selecție sau cu o clauză din șablon, butonul e oprit.
+    QVERIFY(!exportButton->isEnabled());
+    library->setCurrentRow(0);
+    QTest::mouseClick(addButton, Qt::LeftButton);
+    QVERIFY(!exportButton->isEnabled());
+    QTest::mouseClick(newContractButton, Qt::LeftButton);
+    QVERIFY(exportButton->isEnabled());
+}
+
+void TstMainWindow::exportPdfAsksBeforeExportingIncompleteContract()
+{
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *addButton = find<QPushButton>(window, "addClauseButton");
+    auto *newContractButton = find<QPushButton>(window, "newContractButton");
+    auto *exportButton = find<QPushButton>(window, "exportPdfButton");
+    QVERIFY(library && addButton && newContractButton && exportButton);
+
+    // Clauza 01 are variabile, deci contractul are câmpuri goale.
+    library->setCurrentRow(0);
+    QTest::mouseClick(addButton, Qt::LeftButton);
+    QTest::mouseClick(newContractButton, Qt::LeftButton);
+
+    // Răspundem „Anulează". Dialogul de fișier nu apare, deci nu se scrie nimic.
+    dialogsAnswered = 0;
+    answerMessageBox(QMessageBox::No);
+    QTest::mouseClick(exportButton, Qt::LeftButton);
+    QCOMPARE(dialogsAnswered, 1);
+}
+
+void TstMainWindow::exportPdfWritesCompleteContract()
+{
+    // Clauza nu are variabile, deci contractul nu are câmpuri goale și nu se mai întreabă nimic.
+    const QString clausePath = templatePath(QStringLiteral("fara_variabile.txt"));
+    writeTextFile(clausePath, QStringLiteral("Clauza simplă\nText fără nicio variabilă."));
+
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+    QVERIFY(window.addClauseFromFile(clausePath));
+
+    auto *newContractButton = find<QPushButton>(window, "newContractButton");
+    auto *exportButton = find<QPushButton>(window, "exportPdfButton");
+    QVERIFY(newContractButton && exportButton);
+    QTest::mouseClick(newContractButton, Qt::LeftButton);
+
+    const QString path = templatePath(QStringLiteral("contract.pdf"));
+    dialogsAnswered = 0;
+    answerFileDialog(path);
+    QTest::mouseClick(exportButton, Qt::LeftButton);
+    QCOMPARE(dialogsAnswered, 1);
+
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    QCOMPARE(file.read(5), QByteArray("%PDF-"));
+}
+
+void TstMainWindow::exportPdfCanExportIncompleteContractWhenConfirmed()
+{
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *addButton = find<QPushButton>(window, "addClauseButton");
+    auto *newContractButton = find<QPushButton>(window, "newContractButton");
+    auto *exportButton = find<QPushButton>(window, "exportPdfButton");
+    QVERIFY(library && addButton && newContractButton && exportButton);
+
+    library->setCurrentRow(0);
+    QTest::mouseClick(addButton, Qt::LeftButton);
+    QTest::mouseClick(newContractButton, Qt::LeftButton);
+
+    // Răspundem „Exportă" la întrebare, apoi alegem calea în dialogul de fișier.
+    const QString path = templatePath(QStringLiteral("cu_goluri.pdf"));
+    dialogsAnswered = 0;
+    answerMessageBox(QMessageBox::Yes);
+    answerFileDialog(path);
+    QTest::mouseClick(exportButton, Qt::LeftButton);
+    QCOMPARE(dialogsAnswered, 2);
+    QVERIFY(QFileInfo::exists(path));
 }
 
 void TstMainWindow::newTemplateCreatesFileAndRecordsIt()
