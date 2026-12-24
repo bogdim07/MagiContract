@@ -128,7 +128,7 @@ templates/     clauzele: câte un fișier .txt per clauză
 
 ## Versiuni
 
-- **v1.0**: export PDF pe A4, evidențierea variabilelor în editor, căutare în biblioteca de clauze, număr de câmpuri necompletate în bara de stare.
+- **v1.0**: modelul contractului de arendare, arendatori și arendași salvați cu datele lor, parcele și acte pe arendator, PDF pe A4 cu margini de 20 mm, marcaje în clauze, data de sfârșit calculată, executabil instalabil cu `scripts/instaleaza.sh`.
 - **v0.4**: șabloane în fișiere SQLite, Open recent, backup automat cu restaurare și ștergere, închidere cu confirmare.
 - **v0.3**: biblioteca de clauze, contracte cu text propriu, clienți salvați, interfață în trei panouri.
 - **v0.2**: formularul generat din variabile și preview-ul contractului.

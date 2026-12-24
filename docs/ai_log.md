@@ -169,7 +169,7 @@ Acest fișier notează, pentru fiecare fază, ce i-am cerut AI-ului, ce a genera
   - Titlul din PDF este titlul contractului, „Contract 1" dacă nu e redenumit. Confirmat: rămâne așa.
   - Justificarea lasă spații mari în rândurile cu cuvinte lungi, cum e `{{ADRESA_ARENDAS}}`. Confirmat: păstrăm justificarea. Golul rămas se reduce acolo unde numele variabilei are „_": partea de sus a numelui urcă pe rândul de sus, iar restul coboară. Între cuvintele unui nume lung fără „_" sau spațiu, golul poate rămâne. În PDF apare după fiecare „_" un caracter de lățime zero, care nu se vede.
 - **Ce nu am înțeles încă (de revizuit):** `QTextDocument` și `QPrinter` (marginile și paginile), `QSyntaxHighlighter` (cum se moștenește și ce face `highlightBlock`), `QFileDialog` (de ce își reseteaza numele), `QMetaObject::invokeMethod`.
-- **Commit / tag:** (se completează după merge și tag `v1.0`)
+- **Commit / tag:** tag `v1.0` pe commit-ul de merge în `main`, publicat ca release pe GitHub
 
 ## Rezumat: cum a fost făcută aplicația cu AI
 
