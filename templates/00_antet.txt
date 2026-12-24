@@ -1,0 +1,6 @@
+Antet și titlul contractului
+Înregistrat la Consiliul Local {{COMUNA}}, județul {{JUDET_COMUNA}}, sub nr. {{NR_INREG}} din {{DATA_INREG}}
+
+## CONTRACT DE ARENDARE Nr. {{NR_CONTRACT}}
+
+Încheiat astăzi {{DATA_CONTRACT}}

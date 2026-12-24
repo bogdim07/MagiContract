@@ -1,0 +1,11 @@
+Alte clauze și semnăturile
+## CAPITOLUL IX. ALTE CLAUZE
+Art. 11. Eventualele neînțelegeri se vor rezolva pe cale amiabilă, în caz contrar fiind supuse soluționării instanțelor de judecată.
+Art. 12. Arendașul este exonerat de la plata arendei în caz de forță majoră (radiații, război, cutremure care afectează terenul arendat).
+Încheiat astăzi {{DATA_CONTRACT}}, în 3 exemplare, din care unul la arendator, unul la arendaș și unul la Consiliul Local {{COMUNA}}, unde a fost înregistrat contractul.
+
+
+| ARENDATOR | ARENDAȘ |
+
+
+| SECRETAR, Primăria {{COMUNA}} |

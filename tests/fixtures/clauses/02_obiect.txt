@@ -1,0 +1,3 @@
+Obiectul arendării
+ARENDATORUL dă în folosință ARENDAȘULUI terenul situat în {{LOCALITATE}}, identificat prin numărul cadastral {{NR_CADASTRAL}}, cu suprafața de {{SUPRAFATA}} hectare.
+Predarea terenului se consemnează într-un proces-verbal semnat de ambele părți.

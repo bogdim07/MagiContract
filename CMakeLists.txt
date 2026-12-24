@@ -16,6 +16,8 @@ find_package(Qt6 REQUIRED COMPONENTS Widgets Sql Test PrintSupport)
 
 # Folderul cu clauzele din proiect. Aplicația și testele îl citesc de aici.
 set(MAGIC_TEMPLATES_PATH "${CMAKE_SOURCE_DIR}/templates")
+# Clauze de test (nu sunt contractul real). Testele de bibliotecă și de interfață le citesc de aici.
+set(MAGIC_FIXTURES_PATH "${CMAKE_SOURCE_DIR}/tests/fixtures/clauses")
 
 # Logica aplicației, fără interfață: șabloane, contracte, fișiere, baza de date.
 # Aplicația și testele folosesc același cod.
@@ -81,8 +83,8 @@ add_test(NAME textfile COMMAND test_textfile)
 
 add_executable(test_clauselibrary tests/tst_clauselibrary.cpp)
 target_link_libraries(test_clauselibrary PRIVATE magiccore Qt6::Test)
-# Testul citește clauzele reale din templates/ din proiect.
-target_compile_definitions(test_clauselibrary PRIVATE MAGIC_TEMPLATES_DIR="${MAGIC_TEMPLATES_PATH}")
+# Testul citește clauzele de test din tests/fixtures/clauses.
+target_compile_definitions(test_clauselibrary PRIVATE MAGIC_TEMPLATES_DIR="${MAGIC_FIXTURES_PATH}")
 add_test(NAME clauselibrary COMMAND test_clauselibrary)
 
 add_executable(test_template tests/tst_template.cpp)
@@ -123,8 +125,13 @@ add_test(NAME variablesform COMMAND test_variablesform)
 
 add_executable(test_mainwindow tests/tst_mainwindow.cpp)
 target_link_libraries(test_mainwindow PRIVATE magicui Qt6::Test)
-target_compile_definitions(test_mainwindow PRIVATE MAGIC_TEMPLATES_DIR="${MAGIC_TEMPLATES_PATH}")
+target_compile_definitions(test_mainwindow PRIVATE MAGIC_TEMPLATES_DIR="${MAGIC_FIXTURES_PATH}")
 add_test(NAME mainwindow COMMAND test_mainwindow)
+# Modelul real din templates/: conținut, variabile și un contract completat cap-coadă.
+add_executable(test_modelarendare tests/tst_modelarendare.cpp)
+target_link_libraries(test_modelarendare PRIVATE magiccore Qt6::Test)
+target_compile_definitions(test_modelarendare PRIVATE MAGIC_TEMPLATES_DIR="${MAGIC_TEMPLATES_PATH}")
+add_test(NAME modelarendare COMMAND test_modelarendare)
 
 # Testele de interfață rulează fără ecran (offscreen). Dacă un dialog rămâne deschis,
 # testul se oprește după 30 de secunde, în loc să blocheze totul.

@@ -1,3 +1,7 @@
 Obiectul arendării
-ARENDATORUL dă în folosință ARENDAȘULUI terenul situat în {{LOCALITATE}}, identificat prin numărul cadastral {{NR_CADASTRAL}}, cu suprafața de {{SUPRAFATA}} hectare.
-Predarea terenului se consemnează într-un proces-verbal semnat de ambele părți.
+## CAPITOLUL II. OBIECTUL CONTRACTULUI
+Art. 3. Obiectul contractului de arendare îl constituie terenurile agricole de mai jos.
+{{#PARCELE}}
+# Terenul în suprafață de {{SUPRAFATA}} ha, situat în extravilanul comunei {{COMUNA}}, jud. {{JUDET_COMUNA}}, în tarlaua {{TARLA}}, parcela {{PARCELA}}, având următorii vecini: N: {{VECIN_N}}, S: {{VECIN_S}}, E: {{VECIN_E}}, V: {{VECIN_V}}.
+{{/PARCELE}}
+La data începerii contractului, arendatorul predă arendașului suprafața de {{SUPRAFATA_TOTALA}} ha teren arabil.
