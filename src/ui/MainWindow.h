@@ -16,6 +16,7 @@
 class QAction;
 class QCloseEvent;
 class QLabel;
+class QLineEdit;
 class QListWidget;
 class QMenu;
 class QPlainTextEdit;
@@ -69,6 +70,7 @@ private slots:
     void onClientRowChanged(int row);
     void onEditorTextChanged();
     void onFormValuesChanged();
+    void filterLibrary(const QString &text);
 
 private:
     // Ce este selectat în liste. Editorul, formularul și preview-ul arată acest element.
@@ -129,6 +131,7 @@ private:
     QPushButton *saveClientButton = nullptr;
     QPushButton *fillFormButton = nullptr;
     QPushButton *exportPdfButton = nullptr;
+    QLineEdit *librarySearch = nullptr;  // căutarea după titlu în biblioteca de clauze
     QLabel *missingLabel = nullptr;   // în bara de stare: câmpurile necompletate ale contractului
     QMenu *recentMenu = nullptr;   // Open recent
     QMenu *backupMenu = nullptr;   // backup: fișierele șterse, restaurare, ștergere

@@ -20,6 +20,7 @@
 #include <QHBoxLayout>
 #include <QKeySequence>
 #include <QLabel>
+#include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
 #include <QMenuBar>
@@ -76,6 +77,9 @@ MainWindow::MainWindow(const QString &libraryPath, const QString &dataPath, QWid
     // Stânga: biblioteca, clauzele șablonului și contractele.
     libraryList = new QListWidget;
     libraryList->setObjectName(QStringLiteral("libraryList"));
+    librarySearch = new QLineEdit;
+    librarySearch->setObjectName(QStringLiteral("librarySearch"));
+    librarySearch->setPlaceholderText(QStringLiteral("Caută clauză după titlu"));
     addClauseButton = new QPushButton(QStringLiteral("Adaugă în șablon"));
     addClauseButton->setObjectName(QStringLiteral("addClauseButton"));
 
@@ -95,6 +99,7 @@ MainWindow::MainWindow(const QString &libraryPath, const QString &dataPath, QWid
 
     QVBoxLayout *leftLayout = new QVBoxLayout;
     leftLayout->addWidget(new QLabel(QStringLiteral("Biblioteca de clauze")));
+    leftLayout->addWidget(librarySearch);
     leftLayout->addWidget(libraryList);
     leftLayout->addWidget(addClauseButton);
     leftLayout->addWidget(new QLabel(QStringLiteral("Clauzele șablonului")));
@@ -173,6 +178,7 @@ MainWindow::MainWindow(const QString &libraryPath, const QString &dataPath, QWid
     connect(saveClientButton, &QPushButton::clicked, this, &MainWindow::saveClient);
     connect(fillFormButton, &QPushButton::clicked, this, &MainWindow::fillFormFromClient);
     connect(exportPdfButton, &QPushButton::clicked, this, &MainWindow::exportPdf);
+    connect(librarySearch, &QLineEdit::textChanged, this, &MainWindow::filterLibrary);
 
     for (const Clause &clause : library) {
         libraryList->addItem(clause.title);
@@ -534,6 +540,30 @@ void MainWindow::exportSelection()
                                                       QStringLiteral("Fișiere text (*.txt)"));
     if (!path.isEmpty()) {
         saveSelectedTo(path);
+    }
+}
+
+// Căutarea în biblioteca de clauze: ascunde clauzele al căror titlu nu conține textul scris.
+// Majusculele nu contează, nici diacriticele. Dacă selecția a rămas ascunsă, selectăm primul
+// rând vizibil, ca „Adaugă în șablon" să lucreze pe clauza pe care o vede utilizatorul.
+void MainWindow::filterLibrary(const QString &text)
+{
+    int firstVisible = -1;
+    for (int row = 0; row < libraryList->count(); ++row) {
+        QListWidgetItem *item = libraryList->item(row);
+        const bool visible = item->text().contains(text, Qt::CaseInsensitive);
+        item->setHidden(!visible);
+        if (visible && firstVisible < 0) {
+            firstVisible = row;
+        }
+    }
+
+    QListWidgetItem *current = libraryList->currentItem();
+    if (current && current->isHidden()) {
+        libraryList->setCurrentRow(firstVisible); // -1 dacă nimic nu se potrivește
+        if (firstVisible < 0) {
+            refreshButtons(); // fără clauză selectată, „Adaugă în șablon" trebuie oprit
+        }
     }
 }
 

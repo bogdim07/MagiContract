@@ -254,6 +254,9 @@ private slots:
     void exportPdfCanExportIncompleteContractWhenConfirmed();
     void missingFieldsAreCountedInStatusBar();
     void highlightingDoesNotMarkTemplateModified();
+    void librarySearchFiltersByTitleIgnoringCase();
+    void librarySearchSelectsFirstVisibleClause();
+    void librarySearchWithoutMatchesStopsAdding();
 
     void newTemplateCreatesFileAndRecordsIt();
     void newTemplateRefusesExistingFile();
@@ -786,6 +789,68 @@ void TstMainWindow::highlightingDoesNotMarkTemplateModified()
     clauses->setCurrentRow(0);
     QVERIFY(variablePixels(editor) > 0);
     QVERIFY(!window.windowTitle().endsWith(QStringLiteral(" *")));
+}
+
+void TstMainWindow::librarySearchFiltersByTitleIgnoringCase()
+{
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *search = find<QLineEdit>(window, "librarySearch");
+    QVERIFY(library && search);
+
+    // Fără majuscule, cu diacritice: „PĂRȚILE" găsește „Părțile contractante", și doar pe ea.
+    search->setText(QString::fromUtf8("PĂRȚILE"));
+    QVERIFY(!library->item(0)->isHidden());
+    for (int row = 1; row < library->count(); ++row) {
+        QVERIFY(library->item(row)->isHidden());
+    }
+
+    // Golirea câmpului arată din nou toate clauzele.
+    search->clear();
+    for (int row = 0; row < library->count(); ++row) {
+        QVERIFY(!library->item(row)->isHidden());
+    }
+}
+
+void TstMainWindow::librarySearchSelectsFirstVisibleClause()
+{
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *search = find<QLineEdit>(window, "librarySearch");
+    auto *addButton = find<QPushButton>(window, "addClauseButton");
+    auto *clauses = find<QListWidget>(window, "clauseList");
+    QVERIFY(library && search && addButton && clauses);
+
+    // Selectăm prima clauză, apoi căutăm alta. Prima e ascunsă, deci selecția trece pe „Obiectul arendării".
+    library->setCurrentRow(0);
+    search->setText(QString::fromUtf8("obiect"));
+    QCOMPARE(library->currentRow(), 1);
+    QVERIFY(addButton->isEnabled());
+
+    // „Adaugă în șablon" adaugă exact clauza vizibilă.
+    QTest::mouseClick(addButton, Qt::LeftButton);
+    QCOMPARE(clauses->count(), 1);
+    QCOMPARE(clauses->item(0)->text(), QString::fromUtf8("Obiectul arendării"));
+}
+
+void TstMainWindow::librarySearchWithoutMatchesStopsAdding()
+{
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *search = find<QLineEdit>(window, "librarySearch");
+    auto *addButton = find<QPushButton>(window, "addClauseButton");
+    QVERIFY(library && search && addButton);
+
+    // Nicio clauză nu se potrivește, deci nu mai există nimic de adăugat.
+    library->setCurrentRow(0);
+    search->setText(QStringLiteral("nimic-de-gasit"));
+    QVERIFY(!addButton->isEnabled());
 }
 
 void TstMainWindow::newTemplateCreatesFileAndRecordsIt()
