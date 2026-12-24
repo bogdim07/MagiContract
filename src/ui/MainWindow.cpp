@@ -3,6 +3,7 @@
 #include "core/ClauseLibrary.h"
 #include "core/ContractHtml.h"
 #include "core/PdfExporter.h"
+#include "VariableHighlighter.h"
 #include "core/Contract.h"
 #include "core/TemplateEngine.h"
 #include "core/TextFile.h"
@@ -117,6 +118,9 @@ MainWindow::MainWindow(const QString &libraryPath, const QString &dataPath, QWid
     // Centru: editorul și preview-ul, în două taburi.
     editor = new QPlainTextEdit;
     editor->setObjectName(QStringLiteral("editor"));
+    // Variabilele {{NUME}} din editor se colorează. Documentul e părintele, deci highlighter-ul
+    // se șterge odată cu el.
+    new VariableHighlighter(editor->document());
     preview = new QPlainTextEdit;
     preview->setObjectName(QStringLiteral("preview"));
     preview->setReadOnly(true);

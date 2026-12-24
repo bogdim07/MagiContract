@@ -2,6 +2,7 @@
 #define TEMPLATEENGINE_H
 
 #include <QMap>
+#include <QRegularExpression>
 #include <QString>
 #include <QStringList>
 
@@ -17,6 +18,9 @@ public:
     // Variabilele fără valoare (lipsă sau goală) rămân în text, ca să se vadă ce lipsește.
     // Înlocuirea se face într-o singură trecere: valorile inserate nu sunt scanate din nou.
     static QString render(const QString &text, const QMap<QString, QString> &values);
+
+    // Modelul unei variabile, {{NUME}}. Îl folosește și evidențierea din editor, deci regula e una singură.
+    static QRegularExpression variablePattern();
 };
 
 #endif // TEMPLATEENGINE_H

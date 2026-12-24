@@ -12,6 +12,8 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QColor>
+#include <QImage>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
@@ -167,6 +169,24 @@ static bool readTemplateFile(const QString &path, Template *tpl)
     return db.open(path) && db.loadTemplate(tpl);
 }
 
+// Câți pixeli din widget au culoarea variabilelor din editor (vezi VariableHighlighter).
+static int variablePixels(QWidget *widget)
+{
+    const QColor wanted(QStringLiteral("#0b5394"));
+    const QImage image = widget->grab().toImage();
+    int count = 0;
+    for (int y = 0; y < image.height(); ++y) {
+        for (int x = 0; x < image.width(); ++x) {
+            const QColor pixel = image.pixelColor(x, y);
+            if (qAbs(pixel.red() - wanted.red()) < 8 && qAbs(pixel.green() - wanted.green()) < 8
+                && qAbs(pixel.blue() - wanted.blue()) < 8) {
+                ++count;
+            }
+        }
+    }
+    return count;
+}
+
 // Adevărat dacă o versiune din folderul de backup are o clauză cu titlul dat.
 static bool hasVersionWithClause(const QString &folder, const QString &title)
 {
@@ -233,6 +253,7 @@ private slots:
     void exportPdfWritesCompleteContract();
     void exportPdfCanExportIncompleteContractWhenConfirmed();
     void missingFieldsAreCountedInStatusBar();
+    void highlightingDoesNotMarkTemplateModified();
 
     void newTemplateCreatesFileAndRecordsIt();
     void newTemplateRefusesExistingFile();
@@ -740,6 +761,31 @@ void TstMainWindow::missingFieldsAreCountedInStatusBar()
         QVERIFY(typeInField(window, name, QStringLiteral("x")));
     }
     QCOMPARE(status->text(), QString::fromUtf8("Toate câmpurile sunt completate"));
+}
+
+void TstMainWindow::highlightingDoesNotMarkTemplateModified()
+{
+    const QString path = templatePath(QStringLiteral("evidentiere.db"));
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+    QVERIFY(window.newTemplateAt(path));
+
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *addButton = find<QPushButton>(window, "addClauseButton");
+    auto *clauses = find<QListWidget>(window, "clauseList");
+    auto *editor = find<QPlainTextEdit>(window, "editor");
+    QAction *save = find<QAction>(window, "saveAction");
+    QVERIFY(library && addButton && clauses && editor && save);
+
+    library->setCurrentRow(0);
+    QTest::mouseClick(addButton, Qt::LeftButton);
+    save->trigger();
+    QVERIFY(!window.windowTitle().endsWith(QStringLiteral(" *")));
+
+    // Clauza 01 începe cu variabila {{NUME_ARENDATOR}}. Editorul o colorează, dar șablonul rămâne nemodificat.
+    clauses->setCurrentRow(0);
+    QVERIFY(variablePixels(editor) > 0);
+    QVERIFY(!window.windowTitle().endsWith(QStringLiteral(" *")));
 }
 
 void TstMainWindow::newTemplateCreatesFileAndRecordsIt()

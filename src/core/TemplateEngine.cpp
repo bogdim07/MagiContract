@@ -2,19 +2,16 @@
 
 #include <QRegularExpression>
 
-namespace {
-
 // Modelul unei variabile: {{, apoi un nume care începe cu literă mare și continuă cu litere
 // mari, cifre sau _, apoi }}. Fără spații între acolade.
 // Textul {{NUME fără }} nu se potrivește, deci rămâne text obișnuit.
 // Modelul e într-o singură funcție, ca extractVariables și render să folosească aceeași regulă.
-const QRegularExpression &variablePattern()
+QRegularExpression TemplateEngine::variablePattern()
 {
     static const QRegularExpression pattern(QStringLiteral(R"(\{\{([A-Z][A-Z0-9_]*)\}\})"));
     return pattern;
 }
 
-} // namespace
 
 QStringList TemplateEngine::extractVariables(const QString &text)
 {

@@ -55,6 +55,8 @@ add_library(magicui STATIC
     src/ui/VariablesForm.cpp
     src/ui/MainWindow.h
     src/ui/MainWindow.cpp
+    src/ui/VariableHighlighter.h
+    src/ui/VariableHighlighter.cpp
 )
 target_link_libraries(magicui PUBLIC magiccore Qt6::Widgets)
 
@@ -92,6 +94,9 @@ add_test(NAME contracthtml COMMAND test_contracthtml)
 add_executable(test_pdfexporter tests/tst_pdfexporter.cpp)
 target_link_libraries(test_pdfexporter PRIVATE magiccore Qt6::Test)
 add_test(NAME pdfexporter COMMAND test_pdfexporter)
+add_executable(test_variablehighlighter tests/tst_variablehighlighter.cpp)
+target_link_libraries(test_variablehighlighter PRIVATE magicui Qt6::Test)
+add_test(NAME variablehighlighter COMMAND test_variablehighlighter)
 
 add_executable(test_databasemanager tests/tst_databasemanager.cpp)
 target_link_libraries(test_databasemanager PRIVATE magiccore Qt6::Test)
@@ -116,6 +121,6 @@ add_test(NAME mainwindow COMMAND test_mainwindow)
 
 # Testele de interfață rulează fără ecran (offscreen). Dacă un dialog rămâne deschis,
 # testul se oprește după 30 de secunde, în loc să blocheze totul.
-set_tests_properties(variablesform mainwindow pdfexporter PROPERTIES
+set_tests_properties(variablesform mainwindow pdfexporter variablehighlighter PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
     TIMEOUT 30)
