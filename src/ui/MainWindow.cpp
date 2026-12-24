@@ -477,7 +477,7 @@ void MainWindow::refreshAfterTemplateChange()
 
 void MainWindow::updateTitle()
 {
-    QString title = QStringLiteral("MagicContract");
+    QString title = QStringLiteral("MagiContract");
     if (!tpl.name().isEmpty()) {
         title += QStringLiteral(" - ") + tpl.name();
     }

@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=MagicContract
-Name[ro]=MagicContract
+Name=MagiContract
+Name[ro]=MagiContract
 Comment=Contracte generate din clauze și date salvate
 Comment[ro]=Contracte generate din clauze și date salvate
-Exec=MagicContract
+Exec=MagiContract
 Icon=magicontract
 Terminal=false
 Categories=Office;

@@ -851,7 +851,7 @@ void TstMainWindow::newTemplateCreatesFileAndRecordsIt()
 
     QVERIFY(window.newTemplateAt(path));
     QVERIFY(QFileInfo::exists(path));
-    QCOMPARE(window.windowTitle(), QStringLiteral("MagicContract - nou"));
+    QCOMPARE(window.windowTitle(), QStringLiteral("MagiContract - nou"));
 
     // Fișierul e un șablon gol, cu numele fișierului.
     Template tpl;
@@ -903,7 +903,7 @@ void TstMainWindow::openActionAsksForFile()
     open->trigger();
 
     QCOMPARE(dialogsAnswered, 1);
-    QCOMPARE(window.windowTitle(), QStringLiteral("MagicContract - deschis"));
+    QCOMPARE(window.windowTitle(), QStringLiteral("MagiContract - deschis"));
     QCOMPARE(clauses->count(), 2);
 }
 
@@ -930,7 +930,7 @@ void TstMainWindow::saveWithoutFileAsksForName()
     Template tpl;
     QVERIFY(readTemplateFile(path, &tpl));
     QCOMPARE(tpl.clauses().size(), qsizetype(1));
-    QCOMPARE(window.windowTitle(), QStringLiteral("MagicContract - fara_fisier"));
+    QCOMPARE(window.windowTitle(), QStringLiteral("MagiContract - fara_fisier"));
 }
 
 void TstMainWindow::saveAsCopiesTemplateToNewFile()
@@ -951,7 +951,7 @@ void TstMainWindow::saveAsCopiesTemplateToNewFile()
 
     // Save As: copia primește tot șablonul, iar fișierul vechi rămâne neschimbat.
     QVERIFY(window.saveTo(copy));
-    QCOMPARE(window.windowTitle(), QStringLiteral("MagicContract - copie"));
+    QCOMPARE(window.windowTitle(), QStringLiteral("MagiContract - copie"));
 
     Template fromCopy;
     QVERIFY(readTemplateFile(copy, &fromCopy));
@@ -1034,7 +1034,7 @@ void TstMainWindow::saveRecreatesFileDeletedOutside()
     Template tpl;
     QVERIFY(readTemplateFile(path, &tpl));
     QCOMPARE(tpl.clauses().size(), qsizetype(1));
-    QCOMPARE(window.windowTitle(), QStringLiteral("MagicContract - sters_afara"));
+    QCOMPARE(window.windowTitle(), QStringLiteral("MagiContract - sters_afara"));
 }
 
 void TstMainWindow::openingAnotherFileAsksBeforeDiscardingChanges()
@@ -1062,13 +1062,13 @@ void TstMainWindow::openingAnotherFileAsksBeforeDiscardingChanges()
     QVERIFY(!window.openTemplateAt(second));
     QCOMPARE(dialogsAnswered, 1);
     QCOMPARE(clauses->count(), 1);
-    QCOMPARE(window.windowTitle(), QStringLiteral("MagicContract - primul *"));
+    QCOMPARE(window.windowTitle(), QStringLiteral("MagiContract - primul *"));
 
     // Nu salva: modificarea se pierde, iar al doilea șablon se deschide.
     answerMessageBox(QMessageBox::Discard);
     QVERIFY(window.openTemplateAt(second));
     QCOMPARE(dialogsAnswered, 2);
-    QCOMPARE(window.windowTitle(), QStringLiteral("MagicContract - al_doilea"));
+    QCOMPARE(window.windowTitle(), QStringLiteral("MagiContract - al_doilea"));
     QCOMPARE(clauses->count(), 2);
 }
 
@@ -1090,7 +1090,7 @@ void TstMainWindow::recentMenuListsOpenedFilesNewestFirst()
 
     // Clic pe fișierul mai vechi: se deschide în fereastră.
     actions.at(1)->trigger();
-    QCOMPARE(window.windowTitle(), QStringLiteral("MagicContract - prima"));
+    QCOMPARE(window.windowTitle(), QStringLiteral("MagiContract - prima"));
 }
 
 void TstMainWindow::backupMenuRestoresDeletedTemplate()
@@ -1123,7 +1123,7 @@ void TstMainWindow::backupMenuRestoresDeletedTemplate()
     // Fișierul e înapoi, cu conținutul ultimului backup, și e deschis în fereastră.
     QVERIFY(QFileInfo::exists(path));
     QCOMPARE(find<QListWidget>(window, "clauseList")->count(), 1);
-    QCOMPARE(window.windowTitle(), QStringLiteral("MagicContract - arendare_sters"));
+    QCOMPARE(window.windowTitle(), QStringLiteral("MagiContract - arendare_sters"));
 }
 
 void TstMainWindow::backupMenuDeleteRemovesBackupButKeepsFile()

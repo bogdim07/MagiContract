@@ -1,4 +1,4 @@
-# MagicContract: Schema bazei de date (SQLite)
+# MagiContract: Schema bazei de date (SQLite)
 
 ## 1. Cum sunt împărțite datele
 

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(MagicContract VERSION 1.0.0 LANGUAGES CXX)
+project(MagiContract VERSION 1.0.0 LANGUAGES CXX)
 
 # Standardul C++ folosit în tot proiectul.
 set(CMAKE_CXX_STANDARD 17)
@@ -70,21 +70,21 @@ add_library(magicui STATIC
 )
 target_link_libraries(magicui PUBLIC magiccore Qt6::Widgets)
 
-add_executable(MagicContract src/main.cpp)
-target_link_libraries(MagicContract PRIVATE magicui)
-target_compile_definitions(MagicContract PRIVATE MAGIC_TEMPLATES_DIR="${MAGIC_TEMPLATES_PATH}")
+add_executable(MagiContract src/main.cpp)
+target_link_libraries(MagiContract PRIVATE magicui)
+target_compile_definitions(MagiContract PRIVATE MAGIC_TEMPLATES_DIR="${MAGIC_TEMPLATES_PATH}")
 # Pictograma aplicației: resources/icons/magicontract.png. Dacă fișierul lipsește, aplicația
 # se construiește fără ea, iar pictograma nu se instalează.
 set(MAGIC_ICON_FILE "${CMAKE_SOURCE_DIR}/resources/icons/magicontract.png")
 set(MAGIC_HAS_ICON OFF)
 if(EXISTS "${MAGIC_ICON_FILE}")
     set(MAGIC_HAS_ICON ON)
-    qt_add_resources(MagicContract magic_resources FILES resources/magicontract.qrc)
-    target_compile_definitions(MagicContract PRIVATE MAGIC_HAS_ICON)
+    qt_add_resources(MagiContract magic_resources FILES resources/magicontract.qrc)
+    target_compile_definitions(MagiContract PRIVATE MAGIC_HAS_ICON)
 endif()
 # Instalare (Linux): executabilul, lansatorul din meniu și pictograma. Rulare: cmake --install build --prefix ~/.local
 include(GNUInstallDirs)
-install(TARGETS MagicContract RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(TARGETS MagiContract RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES packaging/magicontract.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 if(MAGIC_HAS_ICON)
     install(FILES "${MAGIC_ICON_FILE}" DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps

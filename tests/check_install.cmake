@@ -7,7 +7,7 @@ execute_process(COMMAND ${CMAKE_COMMAND} --install ${BUILD_DIR} --prefix ${PREFI
 if(NOT result EQUAL 0)
     message(FATAL_ERROR "cmake --install a eșuat: ${err}")
 endif()
-foreach(file IN ITEMS bin/MagicContract share/applications/magicontract.desktop)
+foreach(file IN ITEMS bin/MagiContract share/applications/magicontract.desktop)
     if(NOT EXISTS "${PREFIX}/${file}")
         message(FATAL_ERROR "Lipsește ${file} după instalare.")
     endif()

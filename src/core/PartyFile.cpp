@@ -149,7 +149,7 @@ bool writeParty(QSqlDatabase &db, const Party &party, QString *errorText)
 bool readParty(QSqlDatabase &db, Party *party, QString *errorText)
 {
     if (!db.tables().contains(QStringLiteral("Party"))) {
-        *errorText = QStringLiteral("Fișierul nu este o parte salvată de MagicContract.");
+        *errorText = QStringLiteral("Fișierul nu este o parte salvată de MagiContract.");
         return false;
     }
     QSqlQuery query(db);

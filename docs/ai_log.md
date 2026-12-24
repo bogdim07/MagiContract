@@ -1,4 +1,4 @@
-# Jurnal AI: MagicContract
+# Jurnal AI: MagiContract
 
 Acest fișier notează, pentru fiecare fază, ce i-am cerut AI-ului, ce a generat, ce am verificat și ce am schimbat eu. Scopul este să știu mereu ce cod sau text nu am scris eu și de ce l-am acceptat.
 
@@ -188,4 +188,4 @@ Verificări: 16 suite C++ cu 180 de funcții de test, plus testul de instalare (
 
 Probleme cunoscute: primul rând al paginii următoare rămâne în stratul de text al PDF-ului, tăiat din vedere, deci copierea textului poate duplica un rând. Panoul Părți nu are încă ștergere de parte. Previzualizarea arată marcajele (`#`, `-`, `##`) ca text. Build pe Windows: nu e verificat, se face după 1.0.0.
 
-Pictograma este logo-ul utilizatorului, convertit din `Tumbnail.jpeg` într-un PNG de 256 × 256 px, în `resources/icons/magicontract.png`. Repo-ul de pe GitHub s-a redenumit în `MagiContract`, iar URL-ul de clonare din README s-a actualizat. Numele aplicației rămâne `MagicContract` în cod, în executabil și în folderul de date.
+Pictograma este logo-ul utilizatorului, convertit din `Tumbnail.jpeg` într-un PNG de 256 × 256 px, în `resources/icons/magicontract.png`. Repo-ul de pe GitHub s-a redenumit în `MagiContract`, iar URL-ul de clonare din README s-a actualizat. Numele aplicației este `MagiContract` peste tot: în cod, în executabil, în titlul ferestrei și în folderul de date. Folderul de date vechi se copiază automat la instalare.

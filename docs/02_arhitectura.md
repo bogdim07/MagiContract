@@ -1,4 +1,4 @@
-# MagicContract: Arhitectură
+# MagiContract: Arhitectură
 
 ## 1. Cele trei straturi
 
@@ -80,7 +80,7 @@ Fișierele de cod din `src/core/` și `src/ui/` sunt perechi `.h` (declarații) 
 
 Fișierele `.db` ale șabloanelor nu se află în folderul proiectului. Utilizatorul alege locul fiecărui fișier când creează un șablon nou (Faza 4). Git ignoră toate fișierele `.db`.
 
-Aplicația are și un folder de date, separat de fișierele utilizatorului. Pe Linux este `~/.local/share/MagicContract`, și conține:
+Aplicația are și un folder de date, separat de fișierele utilizatorului. Pe Linux este `~/.local/share/MagiContract`, și conține:
 
 - `settings.ini`: setările aplicației, inclusiv lista fișierelor recente.
 - `backup/<cod>/`: câte un folder per fișier de șablon. `<cod>` sunt primele 16 caractere hexazecimale din SHA-256 al căii fișierului. Folderul conține `original.txt`, cu calea originală, și versiunile, numite de exemplu `20261224-153005-123.db` (data, ora și milisecundele).

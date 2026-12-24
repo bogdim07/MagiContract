@@ -1,6 +1,6 @@
-# MagicContract
+# MagiContract
 
-MagicContract este o aplicație desktop pentru generarea contractelor din clauze reutilizabile. Construiești un șablon din clauze, generezi din el contracte, completezi datele părților într-un formular și exporți contractul ca PDF.
+MagiContract este o aplicație desktop pentru generarea contractelor din clauze reutilizabile. Construiești un șablon din clauze, generezi din el contracte, completezi datele părților într-un formular și exporți contractul ca PDF.
 
 Proiect de învățare, scris în C++17 cu Qt 6 și SQLite.
 
@@ -61,7 +61,7 @@ Detalii despre clase și decizii: [docs/02_arhitectura.md](docs/02_arhitectura.m
 
    ```bash
    git clone git@github.com:bogdim07/MagiContract.git
-   cd MagicContract
+   cd MagiContract
    cmake -S . -B build
    cmake --build build
    ```
@@ -69,10 +69,10 @@ Detalii despre clase și decizii: [docs/02_arhitectura.md](docs/02_arhitectura.m
 3. Pornește aplicația:
 
    ```bash
-   ./build/MagicContract
+   ./build/MagiContract
    ```
 
-Aplicația își păstrează setările, lista fișierelor recente și backup-urile în `~/.local/share/MagicContract`. Fișierele șabloanelor (`.db`) le alegi tu când creezi un șablon.
+Aplicația își păstrează setările, lista fișierelor recente și backup-urile în `~/.local/share/MagiContract`. Fișierele șabloanelor (`.db`) le alegi tu când creezi un șablon.
 
 ## Teste
 
@@ -97,9 +97,9 @@ Fiecare fișier `.txt` din `templates/` este o clauză. Prima linie este titlul 
 
 ## Părți, instalare și pictogramă
 
-Fiecare arendator, arendaș sau companie are propriul fișier `.db`, în folderul de date al aplicației (`~/.local/share/MagicContract/parti`). Acolo sunt datele părții, parcelele și actele. Un contract nou ia părțile alese și copiază datele lor în contract.
+Fiecare arendator, arendaș sau companie are propriul fișier `.db`, în folderul de date al aplicației (`~/.local/share/MagiContract/parti`). Acolo sunt datele părții, parcelele și actele. Un contract nou ia părțile alese și copiază datele lor în contract.
 
-Instalare pe Linux: `cmake --install build --prefix ~/.local`. Instalarea pune executabilul, lansatorul din meniu și pictograma. Pictograma este fișierul `resources/icons/magicontract.png` (PNG, de cel puțin 256 × 256 px). Dacă îl adaugi după configurare, rulează din nou `cmake -S . -B build`.
+Instalare completă: `scripts/instaleaza.sh`. Scriptul verifică dependențele (le instalează cu sudo dacă lipsesc), construiește aplicația, rulează testele și instalează în `~/.local`. Cu `--prefix DIR` alegi alt folder. La prima instalare sub noul nume, datele din `~/.local/share/MagicContract` se copiază în `~/.local/share/MagiContract`, iar folderul vechi rămâne neatins. Instalare manuală: `cmake --install build --prefix ~/.local`. Instalarea pune executabilul, lansatorul din meniu și pictograma. Pictograma este fișierul `resources/icons/magicontract.png` (PNG, de cel puțin 256 × 256 px). Dacă îl adaugi după configurare, rulează din nou `cmake -S . -B build`.
 
 ## Limbă
 

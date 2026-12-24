@@ -8,14 +8,14 @@ int main(int argc, char *argv[])
 {
     // QApplication pornește sistemul de evenimente Qt (event loop).
     QApplication app(argc, argv);
-    QApplication::setApplicationName(QStringLiteral("MagicContract"));
+    QApplication::setApplicationName(QStringLiteral("MagiContract"));
 #ifdef MAGIC_HAS_ICON
     // Pictograma ferestrei și a barei de activități, din fișierul de resurse.
     app.setWindowIcon(QIcon(QStringLiteral(":/magicontract.png")));
 #endif
 
     // Biblioteca de clauze: folderul templates/ din proiect.
-    // Folderul de date: setările, recentele și backup-urile (pe Linux, în ~/.local/share/MagicContract).
+    // Folderul de date: setările, recentele și backup-urile (pe Linux, în ~/.local/share/MagiContract).
     const QString dataPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     MainWindow window(QStringLiteral(MAGIC_TEMPLATES_DIR), dataPath);
     window.show();

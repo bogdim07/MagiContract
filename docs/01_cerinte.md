@@ -1,8 +1,8 @@
-# MagicContract: Cerințe și definirea MVP-ului
+# MagiContract: Cerințe și definirea MVP-ului
 
 ## 1. Scopul aplicației
 
-MagicContract creează contracte din clauze reutilizabile. Construiești un **șablon** din clauze. Din același șablon poți genera mai multe **contracte**, fiecare completat cu alte date (client, preț, dată etc.).
+MagiContract creează contracte din clauze reutilizabile. Construiești un **șablon** din clauze. Din același șablon poți genera mai multe **contracte**, fiecare completat cu alte date (client, preț, dată etc.).
 
 Aplicația este un proiect de învățare. Studentul este arhitectul și reviewer-ul proiectului, iar codul este scris și verificat pas cu pas.
 
