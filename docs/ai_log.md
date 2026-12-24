@@ -1,4 +1,4 @@
-# Jurnal AI: MagicContract
+# Jurnal AI: MagiContract
 
 Acest fișier notează, pentru fiecare fază, ce i-am cerut AI-ului, ce a generat, ce am verificat și ce am schimbat eu. Scopul este să știu mereu ce cod sau text nu am scris eu și de ce l-am acceptat.
 
@@ -142,3 +142,50 @@ Acest fișier notează, pentru fiecare fază, ce i-am cerut AI-ului, ce a genera
   - Am respins `QInputDialog` pentru ștergere (am ales submeniu și confirmare) și suprascrierea la restaurare (am ales refuzul).
 - **Ce nu am înțeles încă (de revizuit):** `QSqlQuery`, `bindValue`, tranzacțiile și `ON DELETE CASCADE`, `QUuid` pentru conexiuni cu nume unic.
 - **Commit / tag:** `78926547` pe `feature/sqlite`, merge în `main` prin PR, tag `v0.4` pe commit-ul de merge
+
+## Faza 5: formatare, export PDF și finisaje (`v1.0`)
+
+- **Data:** 2026-12-24
+- **Ce am cerut AI-ului:** HTML-ul contractului pe A4, export PDF cu `QPrinter`, butonul „Exportă PDF" cu întrebare la câmpuri goale, numărul de câmpuri necompletate în bara de stare, colorarea variabilelor în editor cu `QSyntaxHighlighter`, căutarea în biblioteca de clauze, documentația finală și versiunea 1.0.0. Planul l-am confirmat cu valorile implicite: `QPrinter`, căutarea filtrează biblioteca, avertismentul apare în bara de stare și ca întrebare, etichetele noi sunt în română, ramură `feature/v1.0` cu un commit per pas, Windows după `v1.0`.
+- **Ce a generat AI-ul:**
+  - Core: `ContractHtml` (HTML-ul contractului), `PdfExporter` (scriere PDF cu `QTextDocument` și `QPrinter`), `Contract::missingVariables()`, și `TemplateEngine::variablePattern()`, ca motorul și editorul să folosească aceeași regulă pentru variabile.
+  - UI: `VariableHighlighter` (moștenește `QSyntaxHighlighter`), butonul „Exportă PDF", eticheta din bara de stare, căutarea în biblioteca de clauze.
+  - Teste: `tst_contracthtml`, `tst_pdfexporter`, `tst_variablehighlighter`, plus cazuri noi în `tst_contract` și `tst_mainwindow`.
+  - Documentație: README rescris, `docs/02_arhitectura.md` cu clasele noi, versiunea 1.0.0 în CMake.
+- **Ce am verificat:**
+  - 13 suite de test trec (`ctest`), cu 137 de funcții de test. Build fără avertismente, și cu `-Wall -Wextra -Wpedantic`.
+  - PDF-ul: pagină A4 (595 × 842 pt), margini de 24,8 mm măsurate din coordonatele textului (`pdftotext -bbox`), diacritice extrase corect, mai multe pagini pentru un contract lung.
+  - Aspectul paginii l-am verificat eu, randând PDF-ul în PNG cu `pdftoppm`. Nu am cerut testare manuală.
+  - Sabotaje, fiecare prinsă de teste: escaparea `&` din HTML (3 teste pică), marginea înapoi la 20 mm (testul de margine pică), evidențierea scoasă din editor (testul de colorare pică), întrebarea pentru câmpuri goale scoasă (testul se blochează la dialogul de fișier și pică la limita de timp).
+- **Corecturi (ce nu mergea la prima încercare):**
+  - Qt adaugă singur o margine internă de aproximativ 20 mm la `QTextDocument::print()`. Cu 20 mm în `QPrinter`, textul ajungea la 40 mm pe fiecare parte. Am pus 5 mm în `QPrinter`, deci 25 mm în total, și am adăugat un test care măsoară marginea.
+  - Qt nu aplică `text-align: justify` din CSS. Paragrafele sunt justificate cu atributul `align="justify"`.
+  - Qt nu aplică marginea de sus pe tabelul cu semnături. Spațiul se face cu două rânduri goale.
+  - Testele cu dialog de fișiere: după ce se schimbă folderul, `QFileDialog` își resetează numele fișierului. Acum ajutorul de test scrie calea completă în câmpul de nume și apasă Accept într-un singur pas.
+  - Testele de colorare citeau formatele paragrafului, dar acestea nu apar pentru un editor neafișat. Testele numără acum pixelii desenați în culoarea variabilelor, deci verifică ce se vede.
+  - Două `#include` lipsă (`QStatusBar`, `QLineEdit`) au oprit compilarea.
+- **Ce am modificat eu (decizii):**
+  - Valorile implicite: `QPrinter` pentru PDF, căutarea filtrează biblioteca și nu clauzele șablonului, avertismentul în bara de stare și ca întrebare, etichete noi în română, Windows după `v1.0`.
+  - Titlul din PDF este titlul contractului, „Contract 1" dacă nu e redenumit. Confirmat: rămâne așa.
+  - Justificarea lasă spații mari în rândurile cu cuvinte lungi, cum e `{{ADRESA_ARENDAS}}`. Confirmat: păstrăm justificarea. Golul rămas se reduce acolo unde numele variabilei are „_": partea de sus a numelui urcă pe rândul de sus, iar restul coboară. Între cuvintele unui nume lung fără „_" sau spațiu, golul poate rămâne. În PDF apare după fiecare „_" un caracter de lățime zero, care nu se vede.
+- **Ce nu am înțeles încă (de revizuit):** `QTextDocument` și `QPrinter` (marginile și paginile), `QSyntaxHighlighter` (cum se moștenește și ce face `highlightBlock`), `QFileDialog` (de ce își reseteaza numele), `QMetaObject::invokeMethod`.
+- **Commit / tag:** tag `v1.0` pe commit-ul de merge în `main`, publicat ca release pe GitHub
+
+## Rezumat: cum a fost făcută aplicația cu AI
+
+- **Ce a făcut AI-ul:** a scris codul, testele și documentația fiecărei faze, a rulat build-ul și testele, și a propus variante cu avantaje și dezavantaje. A greșit uneori: a folosit `QStringDecoder` unde trebuia `QStringConverter` (Faza 1), a lăsat coloana `title` afară din schema bazei (Faza 4), a lăsat timere de test care apăsau dialogurile altor teste (Faza 4), și a pus în cod margini de 20 mm, dar PDF-ul a ieșit cu 40 mm (Faza 5). Fiecare caz a fost prins de un test, de o măsurătoare sau de o privire la pagina randată.
+- **Ce am decis eu:** scopul fiecărei faze, structura datelor (un fișier `.db` per șablon), politica de backup (cinci versiuni, în folderul de date, restaurarea nu suprascrie), ordinea fazelor, valorile implicite, și faptul că verificarea se face doar cu teste automate. Am confirmat fiecare plan înainte de cod.
+- **Cum am verificat:** teste automate la fiecare pas, build fără avertismente, sabotaje (cerute de proces) pentru comportamentele importante, și măsurători ale rezultatului: marginile PDF-ului, diacriticele, numărul de pagini. Aspectul l-am văzut randând PDF-ul ca imagine.
+- **Ce nu s-a verificat:** build-ul pe Windows, tipărirea la o imprimantă reală, aspectul în alte programe de citit PDF, și conținutul juridic al clauzelor din `templates/`. Textele din `templates/` sunt pentru test. Înainte de folosire trebuie verificate de un jurist, cum scrie în `docs/01_cerinte.md`.
+
+### Faza 5, a doua parte: părți, model și executabil
+
+Decizii cu utilizatorul: PDF-ul are titlul din model, fără titlu separat. Parcelele și actele stau într-un fișier `.db` pentru fiecare arendator. Datele arendatorului, arendașului și companiilor se salvează cu ele. Durata este variabilă. Totalul suprafețelor se calculează. Executabilul are lansator și pictogramă, iar pictograma o face utilizatorul.
+
+Ce s-a făcut, pe commit-uri: fișierul părții (`Party`, `PartyFile`); blocul parcelelor și datele derivate; HTML cu marcaje și PDF cu paginare explicită; modelul din `templates/` (10 clauze), cu clauzele de test în `tests/fixtures/clauses`; panoul Părți și contractul nou din părți; migrarea clienților salvați; executabil instalabil; data de sfârșit doar pentru citire.
+
+Verificări: 16 suite C++ cu 180 de funcții de test, plus testul de instalare (17 în CTest). Build strict cu `-Wall -Wextra -Wpedantic`, fără avertismente. Marginile PDF, măsurate pe imaginea paginii: 20 mm pe toate părțile, cu o abatere de cel mult 0,6 mm. Un contract de probă din model, de două pagini, a fost verificat vizual.
+
+Probleme cunoscute: primul rând al paginii următoare rămâne în stratul de text al PDF-ului, tăiat din vedere, deci copierea textului poate duplica un rând. Panoul Părți nu are încă ștergere de parte. Previzualizarea arată marcajele (`#`, `-`, `##`) ca text. Build pe Windows: nu e verificat, se face după 1.0.0.
+
+Pictograma este logo-ul utilizatorului, convertit din `Tumbnail.jpeg` într-un PNG de 256 × 256 px, în `resources/icons/magicontract.png`. Repo-ul de pe GitHub s-a redenumit în `MagiContract`, iar URL-ul de clonare din README s-a actualizat. Numele aplicației este `MagiContract` peste tot: în cod, în executabil, în titlul ferestrei și în folderul de date. Folderul de date vechi se copiază automat la instalare.

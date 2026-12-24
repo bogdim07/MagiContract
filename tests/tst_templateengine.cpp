@@ -33,6 +33,11 @@ private slots:
     void replacesDiacriticsInValues();
     void unclosedTagStaysText();
     void textWithoutVariablesIsUnchanged();
+    void blankRenderShowsDots();
+    void expandBlockRepeatsForEachRow();
+    void expandBlockWithoutRowsShowsBlanks();
+    void expandBlockBlankForEmptyValue();
+    void expandBlockKeepsTextWithoutBlock();
 };
 
 void TstTemplateEngine::findsVariablesOnceInOrder()
@@ -134,6 +139,53 @@ void TstTemplateEngine::textWithoutVariablesIsUnchanged()
     QCOMPARE(TemplateEngine::render(QStringLiteral("Fara variabile {{ nume }}"), values),
              QStringLiteral("Fara variabile {{ nume }}"));
     QCOMPARE(TemplateEngine::render(QString(), values), QString());
+}
+
+void TstTemplateEngine::blankRenderShowsDots()
+{
+    const QMap<QString, QString> values{{QStringLiteral("A"), QStringLiteral("x")}};
+    const QString dots = TemplateEngine::blankPlaceholder();
+    QCOMPARE(TemplateEngine::render(QStringLiteral("{{A}} {{B}}"), values, true),
+             QStringLiteral("x %1").arg(dots));
+    QCOMPARE(TemplateEngine::render(QStringLiteral("{{A}} {{B}}"), values, false),
+             QStringLiteral("x {{B}}"));
+}
+
+void TstTemplateEngine::expandBlockRepeatsForEachRow()
+{
+    const QString text = QStringLiteral("A\n{{#P}}\n# x {{K}} y {{V}}\n{{/P}}\nB");
+    const QList<QMap<QString, QString>> rows{
+        {{QStringLiteral("K"), QStringLiteral("1")}, {QStringLiteral("V"), QStringLiteral("a")}},
+        {{QStringLiteral("K"), QStringLiteral("2")}, {QStringLiteral("V"), QStringLiteral("b")}},
+    };
+    QCOMPARE(TemplateEngine::expandBlock(text, QStringLiteral("P"),
+                                         {QStringLiteral("K"), QStringLiteral("V")}, rows),
+             QStringLiteral("A\n# x 1 y a\n# x 2 y b\nB"));
+}
+
+void TstTemplateEngine::expandBlockWithoutRowsShowsBlanks()
+{
+    const QString dots = TemplateEngine::blankPlaceholder();
+    const QString text = QStringLiteral("A\n{{#P}}\n# x {{K}} y {{V}}\n{{/P}}\nB");
+    QCOMPARE(TemplateEngine::expandBlock(text, QStringLiteral("P"),
+                                         {QStringLiteral("K"), QStringLiteral("V")}, {}),
+             QStringLiteral("A\n# x %1 y %1\nB").arg(dots));
+}
+
+void TstTemplateEngine::expandBlockBlankForEmptyValue()
+{
+    const QString dots = TemplateEngine::blankPlaceholder();
+    const QString text = QStringLiteral("{{#P}}\nx {{K}} y {{V}}\n{{/P}}");
+    const QList<QMap<QString, QString>> rows{{{QStringLiteral("V"), QStringLiteral("b")}}};
+    QCOMPARE(TemplateEngine::expandBlock(text, QStringLiteral("P"),
+                                         {QStringLiteral("K"), QStringLiteral("V")}, rows),
+             QStringLiteral("x %1 y b").arg(dots));
+}
+
+void TstTemplateEngine::expandBlockKeepsTextWithoutBlock()
+{
+    const QString text = QStringLiteral("A {{K}}\n{{#P}} fara inchidere");
+    QCOMPARE(TemplateEngine::expandBlock(text, QStringLiteral("P"), {QStringLiteral("K")}, {}), text);
 }
 
 QTEST_APPLESS_MAIN(TstTemplateEngine)

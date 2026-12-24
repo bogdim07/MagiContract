@@ -15,11 +15,14 @@
 
 class QAction;
 class QCloseEvent;
+class QLabel;
+class QLineEdit;
 class QListWidget;
 class QMenu;
 class QPlainTextEdit;
 class QPushButton;
 class QTabWidget;
+class PartyPanel;
 class VariablesForm;
 
 // Fereastra principală: meniul File (șabloane .db, recente, backup), biblioteca de clauze (stânga),
@@ -41,6 +44,8 @@ public:
     // Clauze și text (.txt), ca în Faza 3.
     bool addClauseFromFile(const QString &path);
     bool saveSelectedTo(const QString &path);
+    // Contract nou din părțile alese. Calea goală înseamnă că partea lipsește din contract.
+    bool createContractWith(const QString &title, const QString &arendatorPath, const QString &arendasPath);
 
 protected:
     // Qt apelează funcția asta când utilizatorul încearcă să închidă fereastra.
@@ -53,20 +58,19 @@ private slots:
     void saveFileAs();
     void importClause();
     void exportSelection();
+    void exportPdf();
     void refreshRecentMenu();
     void addLibraryClause();
     void removeTemplateClause();
     void moveTemplateClauseUp();
     void moveTemplateClauseDown();
     void newContract();
-    void saveClient();
-    void fillFormFromClient();
     void onLibraryRowChanged(int row);
     void onClauseRowChanged(int row);
     void onContractRowChanged(int row);
-    void onClientRowChanged(int row);
     void onEditorTextChanged();
     void onFormValuesChanged();
+    void filterLibrary(const QString &text);
 
 private:
     // Ce este selectat în liste. Editorul, formularul și preview-ul arată acest element.
@@ -85,7 +89,8 @@ private:
     void showSelection();                           // editor, formular, preview, butoane
     void refreshForm();
     void refreshPreview();
-    void refreshClients();
+    void refreshMissingLabel();
+    void migrateLegacyClients();  // clienții salvați din șablonul vechi devin fișiere de părți
     void refreshButtons();
     void moveSelectedClause(int step);
     bool selectedElement(QString *title, QString *body) const;
@@ -109,11 +114,12 @@ private:
     BackupManager backups;         // backup-urile automate
     DatabaseManager db;            // fișierul .db deschis
     QString currentPath;           // fișierul șablonului; gol dacă nu există încă
+    QString partiesPath;           // folderul fișierelor părților, în folderul de date
+    PartyPanel *partyPanel = nullptr;  // lista și editorul părților
 
     QListWidget *libraryList = nullptr;
     QListWidget *clauseList = nullptr;
     QListWidget *contractList = nullptr;
-    QListWidget *clientList = nullptr;
     QPlainTextEdit *editor = nullptr;
     QPlainTextEdit *preview = nullptr;
     QTabWidget *tabs = nullptr;
@@ -123,8 +129,9 @@ private:
     QPushButton *moveUpButton = nullptr;
     QPushButton *moveDownButton = nullptr;
     QPushButton *newContractButton = nullptr;
-    QPushButton *saveClientButton = nullptr;
-    QPushButton *fillFormButton = nullptr;
+    QPushButton *exportPdfButton = nullptr;
+    QLineEdit *librarySearch = nullptr;  // căutarea după titlu în biblioteca de clauze
+    QLabel *missingLabel = nullptr;   // în bara de stare: câmpurile necompletate ale contractului
     QMenu *recentMenu = nullptr;   // Open recent
     QMenu *backupMenu = nullptr;   // backup: fișierele șterse, restaurare, ștergere
     QMenu *deleteMenu = nullptr;   // Șterge backup

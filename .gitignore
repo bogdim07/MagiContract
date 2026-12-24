@@ -4,7 +4,7 @@ cmake-build-*/
 CMakeUserPresets.json
 
 # Executabile și fișiere compilate
-/MagicContract
+/MagiContract
 *.o
 *.obj
 *.a

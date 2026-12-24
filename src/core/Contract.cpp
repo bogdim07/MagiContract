@@ -3,6 +3,8 @@
 #include "TemplateEngine.h"
 #include "Timestamp.h"
 
+#include <QDate>
+
 Contract::Contract(const QString &title, const QString &body)
     : contractTitle(title)
     , contractBody(body)
@@ -43,6 +45,9 @@ QMap<QString, QString> Contract::values() const
 void Contract::setValue(const QString &name, const QString &value)
 {
     contractValues.insert(name, value);
+    if (name == QLatin1String("DATA_INCEPUT") || name == QLatin1String("DURATA")) {
+        updateEndDate();
+    }
 }
 
 QStringList Contract::variables() const
@@ -50,19 +55,50 @@ QStringList Contract::variables() const
     return TemplateEngine::extractVariables(contractBody);
 }
 
-void Contract::fillFrom(const SavedClient &client)
+QStringList Contract::missingVariables() const
 {
-    // O valoare goală din client nu șterge ce a scris deja utilizatorul.
-    const QMap<QString, QString> clientValues = client.values();
+    QStringList missing;
     for (const QString &name : variables()) {
-        const QString value = clientValues.value(name);
+        if (contractValues.value(name).isEmpty()) {
+            missing.append(name);
+        }
+    }
+    return missing;
+}
+
+void Contract::fillFrom(const QMap<QString, QString> &source)
+{
+    // O valoare goală din sursă nu șterge ce a scris deja utilizatorul.
+    for (const QString &name : variables()) {
+        const QString value = source.value(name);
         if (!value.isEmpty()) {
             setValue(name, value);
         }
     }
 }
 
-QString Contract::render() const
+QString Contract::render(bool blankForEmpty) const
 {
-    return TemplateEngine::render(contractBody, contractValues);
+    return TemplateEngine::render(contractBody, contractValues, blankForEmpty);
+}
+
+QString Contract::endDate(const QString &startText, const QString &durationText)
+{
+    QDate start = QDate::fromString(startText.trimmed(), QStringLiteral("dd.MM.yyyy"));
+    if (!start.isValid()) {
+        start = QDate::fromString(startText.trimmed(), QStringLiteral("d.M.yyyy"));
+    }
+    bool ok = false;
+    const int years = durationText.trimmed().toInt(&ok);
+    if (!start.isValid() || !ok || years <= 0) {
+        return QString();
+    }
+    return start.addYears(years).toString(QStringLiteral("dd.MM.yyyy"));
+}
+
+void Contract::updateEndDate()
+{
+    contractValues.insert(QStringLiteral("DATA_SFARSIT"),
+                          endDate(contractValues.value(QStringLiteral("DATA_INCEPUT")),
+                                  contractValues.value(QStringLiteral("DURATA"))));
 }

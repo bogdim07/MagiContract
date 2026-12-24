@@ -1,4 +1,7 @@
-Părțile contractante
-Arendatorul: {{NUME_ARENDATOR}}, CUI/CNP {{CUI_ARENDATOR}}, domiciliat în {{ADRESA_ARENDATOR}}, denumit în continuare ARENDATOR.
-Arendașul: {{NUME_ARENDAS}}, CUI/CNP {{CUI_ARENDAS}}, domiciliat în {{ADRESA_ARENDAS}}, denumit în continuare ARENDAȘ.
-Părțile convin să încheie prezentul contract de arendare, în condițiile de mai jos.
+Părțile contractului
+## CAPITOLUL I. PĂRȚILE CONTRACTULUI
+Art. 1. Contractul de arendare se încheie și se execută pe baza prevederilor Legii nr. 287/2009 privind Codul civil al României, republicată, art. 1836-1850.
+Art. 2. Părțile sunt:
+# Între domnul/doamna {{NUME_ARENDATOR}}, domiciliat(ă) în localitatea {{LOCALITATE}}, județul {{JUDET}}, posesor al B.I./C.I. seria {{CI_SERIE}} nr. {{CI_NR}}, eliberat(ă) de {{CI_ELIBERAT}} la data de {{CI_DATA}}, CNP {{CNP}}, titular al dreptului de proprietate conform {{LISTA_ACTE}}, denumit(ă) în continuare ARENDATOR, și
+# {{NUME_ASOCIATIE}}, cu sediul social în {{ADRESA_ASOCIATIE}}, având cod unic de înregistrare {{CUI}} și număr de ordine în Registrul Comerțului {{NUMAR_REG_COM}}, reprezentată prin domnul/doamna {{NUME_REPREZENTANT}}, denumită în continuare ARENDAȘ.
+A intervenit prezentul contract de arendare.

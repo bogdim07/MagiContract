@@ -1,9 +1,35 @@
 #include "Template.h"
 
+#include "Party.h"
 #include "TemplateEngine.h"
 #include "Timestamp.h"
 
 #include <utility>
+
+namespace {
+
+// Câmpurile unei parcele, așa cum apar în blocul {{#PARCELE}} din șablon.
+QStringList parcelKeys()
+{
+    return {QStringLiteral("TARLA"), QStringLiteral("PARCELA"), QStringLiteral("SUPRAFATA"),
+            QStringLiteral("VECIN_N"), QStringLiteral("VECIN_S"), QStringLiteral("VECIN_E"),
+            QStringLiteral("VECIN_V")};
+}
+
+QMap<QString, QString> parcelValues(const ParcelRow &row)
+{
+    QMap<QString, QString> values;
+    values.insert(QStringLiteral("TARLA"), row.tarla);
+    values.insert(QStringLiteral("PARCELA"), row.parcela);
+    values.insert(QStringLiteral("SUPRAFATA"), Party::formatArea(row.suprafata));
+    values.insert(QStringLiteral("VECIN_N"), row.vecinNord);
+    values.insert(QStringLiteral("VECIN_S"), row.vecinSud);
+    values.insert(QStringLiteral("VECIN_E"), row.vecinEst);
+    values.insert(QStringLiteral("VECIN_V"), row.vecinVest);
+    return values;
+}
+
+} // namespace
 
 Template::Template()
     : templateCreatedAt(currentTimestamp())
@@ -79,14 +105,12 @@ bool Template::setClauseBody(int index, const QString &body)
 
 QString Template::text() const
 {
+    // Corpurile clauzelor, în ordine. Titlul clauzei rămâne în bibliotecă, nu în contract.
     QStringList parts;
     for (const Clause &clause : clauseList) {
-        // Titlul clauzei devine rândul de titlu din contract. Corpul, dacă există, vine după el.
-        QString part = clause.title;
         if (!clause.body.isEmpty()) {
-            part += QStringLiteral("\n") + clause.body;
+            parts.append(clause.body);
         }
-        parts.append(part);
     }
     return parts.join(QStringLiteral("\n\n"));
 }
@@ -96,10 +120,28 @@ QStringList Template::variables() const
     return TemplateEngine::extractVariables(text());
 }
 
-int Template::createContract(const QString &title)
+int Template::createContract(const QString &title, const Party *arendator, const Party *arendas)
 {
-    // Contractul primește o copie a textului. Modificările ulterioare ale șablonului nu-l ating.
-    contractList.append(Contract(title, text()));
+    // Rândurile parcelelor se iau de la arendator. Fără arendator, blocul apare cu puncte.
+    QList<QMap<QString, QString>> rows;
+    if (arendator) {
+        for (const ParcelRow &row : arendator->parcels()) {
+            rows.append(parcelValues(row));
+        }
+    }
+    // Contractul primește o copie a textului, cu parcelele scrise în el. Modificările ulterioare
+    // ale șablonului sau ale părții nu-l ating.
+    Contract contract(title, TemplateEngine::expandBlock(text(), QStringLiteral("PARCELE"), parcelKeys(), rows));
+    if (arendator) {
+        contract.fillFrom(arendator->values());
+        contract.setValue(QStringLiteral("LISTA_ACTE"), arendator->actsText());
+        contract.setValue(QStringLiteral("SUPRAFATA_TOTALA"),
+                          arendator->parcels().isEmpty() ? QString() : Party::formatArea(arendator->totalArea()));
+    }
+    if (arendas) {
+        contract.fillFrom(arendas->values());
+    }
+    contractList.append(contract);
     modified = true;
     return contractList.size() - 1;
 }
@@ -150,6 +192,12 @@ const QList<SavedClient> &Template::clients() const
     return clientList;
 }
 
+void Template::clearClients()
+{
+    clientList.clear();
+    modified = true;
+}
+
 bool Template::applyClient(int contractIndex, int clientIndex)
 {
     if (contractIndex < 0 || contractIndex >= contractList.size()) {
@@ -160,7 +208,7 @@ bool Template::applyClient(int contractIndex, int clientIndex)
     }
 
     const QMap<QString, QString> before = contractList[contractIndex].values();
-    contractList[contractIndex].fillFrom(clientList.at(clientIndex));
+    contractList[contractIndex].fillFrom(clientList.at(clientIndex).values());
     if (contractList[contractIndex].values() != before) {
         modified = true;
     }

@@ -1,0 +1,5 @@
+<RCC>
+    <qresource prefix="/">
+        <file alias="magicontract.png">icons/magicontract.png</file>
+    </qresource>
+</RCC>

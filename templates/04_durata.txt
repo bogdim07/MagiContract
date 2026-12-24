@@ -1,0 +1,4 @@
+Durata contractului
+## CAPITOLUL IV. DURATA CONTRACTULUI
+Art. 5. (1) Prezentul contract de arendare se încheie pe o durată de {{DURATA}} ani, începând de la data de {{DATA_INCEPUT}} și până la data de {{DATA_SFARSIT}}. Prezentul contract poate fi prelungit cu acordul părților.
+(2) Contractul de arendare poate fi reînnoit prin acordul scris al părților.

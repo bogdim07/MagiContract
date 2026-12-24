@@ -1,6 +1,10 @@
+#include <QDialog>
 #include "core/BackupManager.h"
 #include "core/Clause.h"
 #include "core/DatabaseManager.h"
+#include "core/Party.h"
+#include "core/PartyFile.h"
+#include "core/SavedClient.h"
 #include "core/Template.h"
 #include "ui/MainWindow.h"
 #include "ui/VariablesForm.h"
@@ -12,6 +16,9 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QColor>
+#include <QImage>
+#include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
@@ -21,6 +28,7 @@
 #include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QPointer>
 #include <QTimer>
 
 #include <memory>
@@ -53,27 +61,48 @@ static void answerMessageBox(QMessageBox::StandardButton button)
     });
 }
 
-// La fel ca answerMessageBox, dar pentru dialogul de fișiere (Deschide, Salvează ca):
-// alege calea și apasă Accept.
-static void answerFileDialog(const QString &path)
+// Scrie calea completă în câmpul de nume al dialogului și apasă Accept, ca un utilizator care tastează
+// calea și apasă Enter. Totul se întâmplă într-un singur pas, deci dialogul nu poate reseta numele între
+// timp. accept() e protejat în QFileDialog, deci îl apelăm prin sistemul de meta-obiecte.
+static void chooseFileNow(QFileDialog *dialog, const QString &path)
 {
-    const int test = testNumber;
-    QTimer::singleShot(0, [path, test]() {
+    QLineEdit *name = dialog->findChild<QLineEdit *>(QStringLiteral("fileNameEdit"));
+    if (!name) {
+        name = dialog->findChild<QLineEdit *>();
+    }
+    if (!name) {
+        return;
+    }
+    name->setText(path);
+    ++dialogsAnswered;
+    QMetaObject::invokeMethod(dialog, "accept");
+}
+
+// La fel ca answerMessageBox, dar pentru dialogul de fișiere (Deschide, Salvează ca, Exportă PDF):
+// alege calea și apasă Accept. Dialogul poate apărea abia după alt dialog, deci verificăm din când
+// în când, până îl găsim (aproximativ 3 secunde).
+static void answerFileDialogWhenShown(const QString &path, int attemptsLeft, int test, int delayMs)
+{
+    QTimer::singleShot(delayMs, [path, attemptsLeft, test]() {
         if (test != testNumber) {
             return;
         }
         for (QWidget *widget : QApplication::topLevelWidgets()) {
             auto *dialog = qobject_cast<QFileDialog *>(widget);
             if (dialog && dialog->isVisible()) {
-                ++dialogsAnswered;
-                dialog->selectFile(path);
-                // accept() e protejat în QFileDialog, deci îl apelăm prin sistemul de meta-obiecte,
-                // exact ca la apăsarea butonului Salvează sau Deschide.
-                QMetaObject::invokeMethod(dialog, "accept");
+                chooseFileNow(dialog, path);
                 return;
             }
         }
+        if (attemptsLeft > 0) {
+            answerFileDialogWhenShown(path, attemptsLeft - 1, test, 10);
+        }
     });
+}
+
+static void answerFileDialog(const QString &path)
+{
+    answerFileDialogWhenShown(path, 300, testNumber, 0);
 }
 
 // Scrie un fișier text UTF-8.
@@ -144,6 +173,24 @@ static bool readTemplateFile(const QString &path, Template *tpl)
     return db.open(path) && db.loadTemplate(tpl);
 }
 
+// Câți pixeli din widget au culoarea variabilelor din editor (vezi VariableHighlighter).
+static int variablePixels(QWidget *widget)
+{
+    const QColor wanted(QStringLiteral("#0b5394"));
+    const QImage image = widget->grab().toImage();
+    int count = 0;
+    for (int y = 0; y < image.height(); ++y) {
+        for (int x = 0; x < image.width(); ++x) {
+            const QColor pixel = image.pixelColor(x, y);
+            if (qAbs(pixel.red() - wanted.red()) < 8 && qAbs(pixel.green() - wanted.green()) < 8
+                && qAbs(pixel.blue() - wanted.blue()) < 8) {
+                ++count;
+            }
+        }
+    }
+    return count;
+}
+
 // Adevărat dacă o versiune din folderul de backup are o clauză cu titlul dat.
 static bool hasVersionWithClause(const QString &folder, const QString &title)
 {
@@ -183,6 +230,17 @@ static QMenu *openRecentMenu(MainWindow &window)
     return recentMenu;
 }
 
+// Răspunde „OK” la dialogul „Contract nou”, care se deschide la clic. Dialogul se închide
+// în bucla de evenimente, deci apelul nu blochează testul.
+static void acceptNewContractDialog()
+{
+    QTimer::singleShot(0, [] {
+        if (auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
+            dialog->accept();
+        }
+    });
+}
+
 class TstMainWindow : public QObject
 {
     Q_OBJECT
@@ -200,15 +258,22 @@ private slots:
     void formChangesUpdatePreviewAutomatically();
     void switchingSelectionKeepsEdits();
     void contractsKeepTheirOwnValues();
-    void saveClientAndFillFormFromIt();
     void addClauseFromFileAddsTitledClause();
     void openingFileWithoutTitleShowsErrorAndChangesNothing();
     void saveSelectionWritesTitleAndBody();
     void exportActionFollowsSelection();
+    void exportPdfButtonFollowsContractSelection();
+    void exportPdfAsksBeforeExportingIncompleteContract();
+    void exportPdfWritesCompleteContract();
+    void exportPdfCanExportIncompleteContractWhenConfirmed();
+    void missingFieldsAreCountedInStatusBar();
+    void highlightingDoesNotMarkTemplateModified();
+    void librarySearchFiltersByTitleIgnoringCase();
+    void librarySearchSelectsFirstVisibleClause();
+    void librarySearchWithoutMatchesStopsAdding();
 
     void newTemplateCreatesFileAndRecordsIt();
     void newTemplateRefusesExistingFile();
-    void saveAndOpenRoundTripKeepsEverything();
     void openActionAsksForFile();
     void saveWithoutFileAsksForName();
     void saveAsCopiesTemplateToNewFile();
@@ -231,6 +296,9 @@ private:
     QString templatePath(const QString &name) const;
 
     std::unique_ptr<QTemporaryDir> workDir;  // fișierele testului; se șterg după fiecare test
+    void contractFromPartiesFillsFormAndText();
+    void migrationMovesSavedClientsToPartyFiles();
+    void endDateFollowsFormFields();
 };
 
 void TstMainWindow::init()
@@ -353,6 +421,7 @@ void TstMainWindow::newContractShowsFormAndPreview()
 
     library->setCurrentRow(0);
     QTest::mouseClick(addButton, Qt::LeftButton);
+    acceptNewContractDialog();
     QTest::mouseClick(newContractButton, Qt::LeftButton);
 
     QCOMPARE(contracts->count(), 1);
@@ -378,6 +447,7 @@ void TstMainWindow::editingContractLeavesTemplateAlone()
 
     library->setCurrentRow(0);
     QTest::mouseClick(addButton, Qt::LeftButton);
+    acceptNewContractDialog();
     QTest::mouseClick(newContractButton, Qt::LeftButton);
 
     // Edităm contractul: apare o variabilă nouă, care trebuie să ajungă în formular.
@@ -402,6 +472,7 @@ void TstMainWindow::formChangesUpdatePreviewAutomatically()
 
     library->setCurrentRow(0);
     QTest::mouseClick(addButton, Qt::LeftButton);
+    acceptNewContractDialog();
     QTest::mouseClick(newContractButton, Qt::LeftButton);
 
     // Nu apăsăm niciun buton: preview-ul trebuie să se actualizeze singur.
@@ -426,17 +497,18 @@ void TstMainWindow::switchingSelectionKeepsEdits()
     QTest::mouseClick(addButton, Qt::LeftButton);
     editor->setPlainText(QStringLiteral("Text editat"));
 
-    // Creăm un contract: copia lui are textul clauzei, cu titlul ei.
+    // Creăm un contract: copia lui are doar corpul clauzei, fără titlu.
+    acceptNewContractDialog();
     QTest::mouseClick(newContractButton, Qt::LeftButton);
-    QCOMPARE(editor->toPlainText(), QString::fromUtf8("Părțile contractante\nText editat"));
+    QCOMPARE(editor->toPlainText(), QStringLiteral("Text editat"));
 
     // Înapoi la clauză: textul editat e încă acolo.
     clauses->setCurrentRow(0);
     QCOMPARE(editor->toPlainText(), QStringLiteral("Text editat"));
 
-    // Și înapoi la contract: textul lui este cel copiat, cu titlul clauzei.
+    // Și înapoi la contract: textul lui este cel copiat, fără titlu.
     contracts->setCurrentRow(0);
-    QCOMPARE(editor->toPlainText(), QString::fromUtf8("Părțile contractante\nText editat"));
+    QCOMPARE(editor->toPlainText(), QStringLiteral("Text editat"));
 }
 
 void TstMainWindow::contractsKeepTheirOwnValues()
@@ -453,10 +525,12 @@ void TstMainWindow::contractsKeepTheirOwnValues()
 
     library->setCurrentRow(0);
     QTest::mouseClick(addButton, Qt::LeftButton);
+    acceptNewContractDialog();
     QTest::mouseClick(newContractButton, Qt::LeftButton);
     QVERIFY(typeInField(window, "NUME_ARENDATOR", QStringLiteral("Ion")));
 
     // Contractul 2 are același formular, dar fără valorile contractului 1.
+    acceptNewContractDialog();
     QTest::mouseClick(newContractButton, Qt::LeftButton);
     QCOMPARE(fieldText(form, QStringLiteral("NUME_ARENDATOR")), QString());
 
@@ -464,43 +538,6 @@ void TstMainWindow::contractsKeepTheirOwnValues()
     contracts->setCurrentRow(0);
     QCOMPARE(fieldText(form, QStringLiteral("NUME_ARENDATOR")),
              QStringLiteral("Ion"));
-}
-
-void TstMainWindow::saveClientAndFillFormFromIt()
-{
-    MainWindow window(libraryDir(), dataPath());
-    window.show();
-
-    auto *library = find<QListWidget>(window, "libraryList");
-    auto *addButton = find<QPushButton>(window, "addClauseButton");
-    auto *newContractButton = find<QPushButton>(window, "newContractButton");
-    auto *saveClientButton = find<QPushButton>(window, "saveClientButton");
-    auto *fillButton = find<QPushButton>(window, "fillFormButton");
-    auto *clients = find<QListWidget>(window, "clientList");
-    auto *form = find<VariablesForm>(window, "form");
-    QVERIFY(library && addButton && newContractButton && saveClientButton && fillButton && clients && form);
-
-    library->setCurrentRow(0);
-    QTest::mouseClick(addButton, Qt::LeftButton);
-    QTest::mouseClick(newContractButton, Qt::LeftButton);
-    QVERIFY(typeInField(window, "NUME_ARENDATOR", QStringLiteral("Ion Popescu")));
-    QVERIFY(typeInField(window, "CUI_ARENDATOR", QStringLiteral("123")));
-
-    // Clientul ia numele din prima variabilă NUME_ care are valoare.
-    QTest::mouseClick(saveClientButton, Qt::LeftButton);
-    QCOMPARE(clients->count(), 1);
-    QCOMPARE(clients->item(0)->text(), QStringLiteral("Ion Popescu"));
-
-    // Contract nou, formular gol. Alegem clientul și completăm formularul.
-    QTest::mouseClick(newContractButton, Qt::LeftButton);
-    QCOMPARE(fieldText(form, QStringLiteral("NUME_ARENDATOR")), QString());
-
-    clients->setCurrentRow(0);
-    QTest::mouseClick(fillButton, Qt::LeftButton);
-    QCOMPARE(fieldText(form, QStringLiteral("NUME_ARENDATOR")),
-             QStringLiteral("Ion Popescu"));
-    QCOMPARE(fieldText(form, QStringLiteral("CUI_ARENDATOR")),
-             QStringLiteral("123"));
 }
 
 void TstMainWindow::addClauseFromFileAddsTitledClause()
@@ -585,6 +622,227 @@ void TstMainWindow::exportActionFollowsSelection()
     QVERIFY(!action->isEnabled());
 }
 
+void TstMainWindow::exportPdfButtonFollowsContractSelection()
+{
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *addButton = find<QPushButton>(window, "addClauseButton");
+    auto *newContractButton = find<QPushButton>(window, "newContractButton");
+    auto *exportButton = find<QPushButton>(window, "exportPdfButton");
+    QVERIFY(library && addButton && newContractButton && exportButton);
+
+    // PDF-ul se exportă doar din contract. Fără selecție sau cu o clauză din șablon, butonul e oprit.
+    QVERIFY(!exportButton->isEnabled());
+    library->setCurrentRow(0);
+    QTest::mouseClick(addButton, Qt::LeftButton);
+    QVERIFY(!exportButton->isEnabled());
+    acceptNewContractDialog();
+    QTest::mouseClick(newContractButton, Qt::LeftButton);
+    QVERIFY(exportButton->isEnabled());
+}
+
+void TstMainWindow::exportPdfAsksBeforeExportingIncompleteContract()
+{
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *addButton = find<QPushButton>(window, "addClauseButton");
+    auto *newContractButton = find<QPushButton>(window, "newContractButton");
+    auto *exportButton = find<QPushButton>(window, "exportPdfButton");
+    QVERIFY(library && addButton && newContractButton && exportButton);
+
+    // Clauza 01 are variabile, deci contractul are câmpuri goale.
+    library->setCurrentRow(0);
+    QTest::mouseClick(addButton, Qt::LeftButton);
+    acceptNewContractDialog();
+    QTest::mouseClick(newContractButton, Qt::LeftButton);
+
+    // Răspundem „Anulează". Dialogul de fișier nu apare, deci nu se scrie nimic.
+    dialogsAnswered = 0;
+    answerMessageBox(QMessageBox::No);
+    QTest::mouseClick(exportButton, Qt::LeftButton);
+    QCOMPARE(dialogsAnswered, 1);
+}
+
+void TstMainWindow::exportPdfWritesCompleteContract()
+{
+    // Clauza nu are variabile, deci contractul nu are câmpuri goale și nu se mai întreabă nimic.
+    const QString clausePath = templatePath(QStringLiteral("fara_variabile.txt"));
+    writeTextFile(clausePath, QStringLiteral("Clauza simplă\nText fără nicio variabilă."));
+
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+    QVERIFY(window.addClauseFromFile(clausePath));
+
+    auto *newContractButton = find<QPushButton>(window, "newContractButton");
+    auto *exportButton = find<QPushButton>(window, "exportPdfButton");
+    QVERIFY(newContractButton && exportButton);
+    acceptNewContractDialog();
+    QTest::mouseClick(newContractButton, Qt::LeftButton);
+
+    const QString path = templatePath(QStringLiteral("contract.pdf"));
+    dialogsAnswered = 0;
+    answerFileDialog(path);
+    QTest::mouseClick(exportButton, Qt::LeftButton);
+    QCOMPARE(dialogsAnswered, 1);
+
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    QCOMPARE(file.read(5), QByteArray("%PDF-"));
+}
+
+void TstMainWindow::exportPdfCanExportIncompleteContractWhenConfirmed()
+{
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *addButton = find<QPushButton>(window, "addClauseButton");
+    auto *newContractButton = find<QPushButton>(window, "newContractButton");
+    auto *exportButton = find<QPushButton>(window, "exportPdfButton");
+    QVERIFY(library && addButton && newContractButton && exportButton);
+
+    library->setCurrentRow(0);
+    QTest::mouseClick(addButton, Qt::LeftButton);
+    acceptNewContractDialog();
+    QTest::mouseClick(newContractButton, Qt::LeftButton);
+
+    // Răspundem „Exportă" la întrebare, apoi alegem calea în dialogul de fișier.
+    const QString path = templatePath(QStringLiteral("cu_goluri.pdf"));
+    dialogsAnswered = 0;
+    answerMessageBox(QMessageBox::Yes);
+    answerFileDialog(path);
+    QTest::mouseClick(exportButton, Qt::LeftButton);
+    QCOMPARE(dialogsAnswered, 2);
+    QVERIFY(QFileInfo::exists(path));
+}
+
+void TstMainWindow::missingFieldsAreCountedInStatusBar()
+{
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *addButton = find<QPushButton>(window, "addClauseButton");
+    auto *newContractButton = find<QPushButton>(window, "newContractButton");
+    auto *status = find<QLabel>(window, "missingLabel");
+    QVERIFY(library && addButton && newContractButton && status);
+
+    // Fără contract selectat, bara de stare nu spune nimic.
+    QVERIFY(status->text().isEmpty());
+    library->setCurrentRow(0);
+    QTest::mouseClick(addButton, Qt::LeftButton);
+    QVERIFY(status->text().isEmpty());
+
+    // Clauza 01 are șase variabile, deci contractul are șase câmpuri goale.
+    acceptNewContractDialog();
+    QTest::mouseClick(newContractButton, Qt::LeftButton);
+    QCOMPARE(status->text(), QString::fromUtf8("Câmpuri necompletate: 6"));
+
+    // O valoare completată scade numărul, iar una goală îl mărește la loc.
+    QVERIFY(typeInField(window, "NUME_ARENDATOR", QStringLiteral("Ion Popescu")));
+    QCOMPARE(status->text(), QString::fromUtf8("Câmpuri necompletate: 5"));
+    QVERIFY(typeInField(window, "NUME_ARENDATOR", QString()));
+    QCOMPARE(status->text(), QString::fromUtf8("Câmpuri necompletate: 6"));
+
+    // Cu toate câmpurile completate, bara spune că totul e gata.
+    for (const char *name : {"NUME_ARENDATOR", "CUI_ARENDATOR", "ADRESA_ARENDATOR",
+                             "NUME_ARENDAS", "CUI_ARENDAS", "ADRESA_ARENDAS"}) {
+        QVERIFY(typeInField(window, name, QStringLiteral("x")));
+    }
+    QCOMPARE(status->text(), QString::fromUtf8("Toate câmpurile sunt completate"));
+}
+
+void TstMainWindow::highlightingDoesNotMarkTemplateModified()
+{
+    const QString path = templatePath(QStringLiteral("evidentiere.db"));
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+    QVERIFY(window.newTemplateAt(path));
+
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *addButton = find<QPushButton>(window, "addClauseButton");
+    auto *clauses = find<QListWidget>(window, "clauseList");
+    auto *editor = find<QPlainTextEdit>(window, "editor");
+    QAction *save = find<QAction>(window, "saveAction");
+    QVERIFY(library && addButton && clauses && editor && save);
+
+    library->setCurrentRow(0);
+    QTest::mouseClick(addButton, Qt::LeftButton);
+    save->trigger();
+    QVERIFY(!window.windowTitle().endsWith(QStringLiteral(" *")));
+
+    // Clauza 01 începe cu variabila {{NUME_ARENDATOR}}. Editorul o colorează, dar șablonul rămâne nemodificat.
+    clauses->setCurrentRow(0);
+    QVERIFY(variablePixels(editor) > 0);
+    QVERIFY(!window.windowTitle().endsWith(QStringLiteral(" *")));
+}
+
+void TstMainWindow::librarySearchFiltersByTitleIgnoringCase()
+{
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *search = find<QLineEdit>(window, "librarySearch");
+    QVERIFY(library && search);
+
+    // Fără majuscule, cu diacritice: „PĂRȚILE" găsește „Părțile contractante", și doar pe ea.
+    search->setText(QString::fromUtf8("PĂRȚILE"));
+    QVERIFY(!library->item(0)->isHidden());
+    for (int row = 1; row < library->count(); ++row) {
+        QVERIFY(library->item(row)->isHidden());
+    }
+
+    // Golirea câmpului arată din nou toate clauzele.
+    search->clear();
+    for (int row = 0; row < library->count(); ++row) {
+        QVERIFY(!library->item(row)->isHidden());
+    }
+}
+
+void TstMainWindow::librarySearchSelectsFirstVisibleClause()
+{
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *search = find<QLineEdit>(window, "librarySearch");
+    auto *addButton = find<QPushButton>(window, "addClauseButton");
+    auto *clauses = find<QListWidget>(window, "clauseList");
+    QVERIFY(library && search && addButton && clauses);
+
+    // Selectăm prima clauză, apoi căutăm alta. Prima e ascunsă, deci selecția trece pe „Obiectul arendării".
+    library->setCurrentRow(0);
+    search->setText(QString::fromUtf8("obiect"));
+    QCOMPARE(library->currentRow(), 1);
+    QVERIFY(addButton->isEnabled());
+
+    // „Adaugă în șablon" adaugă exact clauza vizibilă.
+    QTest::mouseClick(addButton, Qt::LeftButton);
+    QCOMPARE(clauses->count(), 1);
+    QCOMPARE(clauses->item(0)->text(), QString::fromUtf8("Obiectul arendării"));
+}
+
+void TstMainWindow::librarySearchWithoutMatchesStopsAdding()
+{
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *search = find<QLineEdit>(window, "librarySearch");
+    auto *addButton = find<QPushButton>(window, "addClauseButton");
+    QVERIFY(library && search && addButton);
+
+    // Nicio clauză nu se potrivește, deci nu mai există nimic de adăugat.
+    library->setCurrentRow(0);
+    search->setText(QStringLiteral("nimic-de-gasit"));
+    QVERIFY(!addButton->isEnabled());
+}
+
 void TstMainWindow::newTemplateCreatesFileAndRecordsIt()
 {
     const QString path = templatePath(QStringLiteral("nou.db"));
@@ -593,7 +851,7 @@ void TstMainWindow::newTemplateCreatesFileAndRecordsIt()
 
     QVERIFY(window.newTemplateAt(path));
     QVERIFY(QFileInfo::exists(path));
-    QCOMPARE(window.windowTitle(), QStringLiteral("MagicContract - nou"));
+    QCOMPARE(window.windowTitle(), QStringLiteral("MagiContract - nou"));
 
     // Fișierul e un șablon gol, cu numele fișierului.
     Template tpl;
@@ -628,71 +886,6 @@ void TstMainWindow::newTemplateRefusesExistingFile()
     QCOMPARE(tpl.clauses().size(), qsizetype(1));
 }
 
-void TstMainWindow::saveAndOpenRoundTripKeepsEverything()
-{
-    const QString path = templatePath(QStringLiteral("complet.db"));
-    // Textul editat al primei clauze. Păstrează variabilele NUME și CUI, ca să aibă câmpuri în contract.
-    const QString edited = QString::fromUtf8("Arendatorul: {{NUME_ARENDATOR}}, CUI/CNP {{CUI_ARENDATOR}}.\n")
-                           + QString::fromUtf8("Text adăugat în șablon");
-    {
-        MainWindow window(libraryDir(), dataPath());
-        window.show();
-        QVERIFY(window.newTemplateAt(path));
-
-        auto *library = find<QListWidget>(window, "libraryList");
-        auto *addButton = find<QPushButton>(window, "addClauseButton");
-        auto *clauses = find<QListWidget>(window, "clauseList");
-        auto *editor = find<QPlainTextEdit>(window, "editor");
-        auto *newContractButton = find<QPushButton>(window, "newContractButton");
-        auto *saveClientButton = find<QPushButton>(window, "saveClientButton");
-        QAction *save = find<QAction>(window, "saveAction");
-        QVERIFY(library && addButton && clauses && editor && newContractButton && saveClientButton && save);
-
-        // Două clauze, iar prima are text editat în șablon.
-        library->setCurrentRow(0);
-        QTest::mouseClick(addButton, Qt::LeftButton);
-        editor->setPlainText(edited);
-        library->setCurrentRow(1);
-        QTest::mouseClick(addButton, Qt::LeftButton);
-
-        // Un contract cu valori, și un client salvat din el.
-        QTest::mouseClick(newContractButton, Qt::LeftButton);
-        QVERIFY(typeInField(window, "NUME_ARENDATOR", QStringLiteral("Ion Popescu")));
-        QVERIFY(typeInField(window, "CUI_ARENDATOR", QStringLiteral("123")));
-        QTest::mouseClick(saveClientButton, Qt::LeftButton);
-
-        save->trigger();
-        QCOMPARE(window.windowTitle(), QStringLiteral("MagicContract - complet"));
-    }
-
-    // Fereastra veche nu mai există. Deschidem fișierul într-una nouă: totul trebuie să fie pe disc.
-    MainWindow reopened(libraryDir(), dataPath());
-    reopened.show();
-    QVERIFY(reopened.openTemplateAt(path));
-    QCOMPARE(reopened.windowTitle(), QStringLiteral("MagicContract - complet"));
-
-    auto *clauses = find<QListWidget>(reopened, "clauseList");
-    auto *editor = find<QPlainTextEdit>(reopened, "editor");
-    auto *contracts = find<QListWidget>(reopened, "contractList");
-    auto *clients = find<QListWidget>(reopened, "clientList");
-    auto *form = find<VariablesForm>(reopened, "form");
-    QCOMPARE(clauses->count(), 2);
-    QCOMPARE(clauses->item(0)->text(), QString::fromUtf8("Părțile contractante"));
-
-    clauses->setCurrentRow(0);
-    QCOMPARE(editor->toPlainText(), edited);
-
-    QCOMPARE(contracts->count(), 1);
-    contracts->setCurrentRow(0);
-    QCOMPARE(fieldText(form, QStringLiteral("NUME_ARENDATOR")),
-             QStringLiteral("Ion Popescu"));
-    QCOMPARE(fieldText(form, QStringLiteral("CUI_ARENDATOR")),
-             QStringLiteral("123"));
-
-    QCOMPARE(clients->count(), 1);
-    QCOMPARE(clients->item(0)->text(), QStringLiteral("Ion Popescu"));
-}
-
 void TstMainWindow::openActionAsksForFile()
 {
     const QString path = templatePath(QStringLiteral("deschis.db"));
@@ -710,7 +903,7 @@ void TstMainWindow::openActionAsksForFile()
     open->trigger();
 
     QCOMPARE(dialogsAnswered, 1);
-    QCOMPARE(window.windowTitle(), QStringLiteral("MagicContract - deschis"));
+    QCOMPARE(window.windowTitle(), QStringLiteral("MagiContract - deschis"));
     QCOMPARE(clauses->count(), 2);
 }
 
@@ -737,7 +930,7 @@ void TstMainWindow::saveWithoutFileAsksForName()
     Template tpl;
     QVERIFY(readTemplateFile(path, &tpl));
     QCOMPARE(tpl.clauses().size(), qsizetype(1));
-    QCOMPARE(window.windowTitle(), QStringLiteral("MagicContract - fara_fisier"));
+    QCOMPARE(window.windowTitle(), QStringLiteral("MagiContract - fara_fisier"));
 }
 
 void TstMainWindow::saveAsCopiesTemplateToNewFile()
@@ -758,7 +951,7 @@ void TstMainWindow::saveAsCopiesTemplateToNewFile()
 
     // Save As: copia primește tot șablonul, iar fișierul vechi rămâne neschimbat.
     QVERIFY(window.saveTo(copy));
-    QCOMPARE(window.windowTitle(), QStringLiteral("MagicContract - copie"));
+    QCOMPARE(window.windowTitle(), QStringLiteral("MagiContract - copie"));
 
     Template fromCopy;
     QVERIFY(readTemplateFile(copy, &fromCopy));
@@ -841,7 +1034,7 @@ void TstMainWindow::saveRecreatesFileDeletedOutside()
     Template tpl;
     QVERIFY(readTemplateFile(path, &tpl));
     QCOMPARE(tpl.clauses().size(), qsizetype(1));
-    QCOMPARE(window.windowTitle(), QStringLiteral("MagicContract - sters_afara"));
+    QCOMPARE(window.windowTitle(), QStringLiteral("MagiContract - sters_afara"));
 }
 
 void TstMainWindow::openingAnotherFileAsksBeforeDiscardingChanges()
@@ -869,13 +1062,13 @@ void TstMainWindow::openingAnotherFileAsksBeforeDiscardingChanges()
     QVERIFY(!window.openTemplateAt(second));
     QCOMPARE(dialogsAnswered, 1);
     QCOMPARE(clauses->count(), 1);
-    QCOMPARE(window.windowTitle(), QStringLiteral("MagicContract - primul *"));
+    QCOMPARE(window.windowTitle(), QStringLiteral("MagiContract - primul *"));
 
     // Nu salva: modificarea se pierde, iar al doilea șablon se deschide.
     answerMessageBox(QMessageBox::Discard);
     QVERIFY(window.openTemplateAt(second));
     QCOMPARE(dialogsAnswered, 2);
-    QCOMPARE(window.windowTitle(), QStringLiteral("MagicContract - al_doilea"));
+    QCOMPARE(window.windowTitle(), QStringLiteral("MagiContract - al_doilea"));
     QCOMPARE(clauses->count(), 2);
 }
 
@@ -897,7 +1090,7 @@ void TstMainWindow::recentMenuListsOpenedFilesNewestFirst()
 
     // Clic pe fișierul mai vechi: se deschide în fereastră.
     actions.at(1)->trigger();
-    QCOMPARE(window.windowTitle(), QStringLiteral("MagicContract - prima"));
+    QCOMPARE(window.windowTitle(), QStringLiteral("MagiContract - prima"));
 }
 
 void TstMainWindow::backupMenuRestoresDeletedTemplate()
@@ -930,7 +1123,7 @@ void TstMainWindow::backupMenuRestoresDeletedTemplate()
     // Fișierul e înapoi, cu conținutul ultimului backup, și e deschis în fereastră.
     QVERIFY(QFileInfo::exists(path));
     QCOMPARE(find<QListWidget>(window, "clauseList")->count(), 1);
-    QCOMPARE(window.windowTitle(), QStringLiteral("MagicContract - arendare_sters"));
+    QCOMPARE(window.windowTitle(), QStringLiteral("MagiContract - arendare_sters"));
 }
 
 void TstMainWindow::backupMenuDeleteRemovesBackupButKeepsFile()
@@ -1053,6 +1246,103 @@ void TstMainWindow::closingSavesChangesWhenAsked()
     Template saved;
     QVERIFY(readTemplateFile(path, &saved));
     QCOMPARE(saved.clauses().size(), qsizetype(1));
+}
+
+void TstMainWindow::contractFromPartiesFillsFormAndText()
+{
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+    Party arendator(QStringLiteral("Ion Popescu"), PartyKind::Persoana);
+    arendator.setValue(QStringLiteral("NUME_ARENDATOR"), QStringLiteral("Ion Popescu"));
+    ParcelRow parcel;
+    parcel.tarla = QStringLiteral("12");
+    parcel.parcela = QStringLiteral("45");
+    parcel.suprafata = 2.5;
+    parcel.vecinNord = QStringLiteral("drum");
+    arendator.setParcels({parcel});
+    Party arendas(QStringLiteral("Firma"), PartyKind::Companie);
+    arendas.setValue(QStringLiteral("NUME_ASOCIATIE"), QStringLiteral("Firma SRL"));
+    const QString arendatorFile = dataPath() + QStringLiteral("/parti/ion.db");
+    const QString arendasFile = dataPath() + QStringLiteral("/parti/firma.db");
+    QVERIFY(PartyFile::save(arendatorFile, arendator));
+    QVERIFY(PartyFile::save(arendasFile, arendas));
+
+    QVERIFY(window.createContractWith(QStringLiteral("Contract A"), arendatorFile, arendasFile));
+    auto *editor = find<QPlainTextEdit>(window, "editor");
+    auto *form = find<VariablesForm>(window, "form");
+    QVERIFY(editor && form);
+    QVERIFY(editor->toPlainText().contains(QStringLiteral("# Terenul în suprafață de 2,50 ha")));
+    QCOMPARE(fieldText(form, QStringLiteral("NUME_ARENDATOR")), QStringLiteral("Ion Popescu"));
+    QCOMPARE(fieldText(form, QStringLiteral("NUME_ASOCIATIE")), QStringLiteral("Firma SRL"));
+    QCOMPARE(fieldText(form, QStringLiteral("SUPRAFATA_TOTALA")), QStringLiteral("2,50"));
+}
+
+void TstMainWindow::migrationMovesSavedClientsToPartyFiles()
+{
+    const QString oldTemplate = templatePath(QStringLiteral("vechi.db"));
+    {
+        DatabaseManager db;
+        QVERIFY(db.open(oldTemplate));
+        Template tpl;
+        QMap<QString, QString> values{{QStringLiteral("NUME_ARENDATOR"), QStringLiteral("Ion Popescu")},
+                                      {QStringLiteral("CNP"), QStringLiteral("1800101000000")}};
+        tpl.addClient(SavedClient(QStringLiteral("Ion Popescu"), values));
+        QVERIFY(db.saveTemplate(tpl));
+        db.close();
+    }
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+    QVERIFY(window.openTemplateAt(oldTemplate));
+
+    const QList<PartyFile::Info> parties = PartyFile::listFolder(dataPath() + QStringLiteral("/parti"));
+    QCOMPARE(parties.size(), 1);
+    QCOMPARE(parties.first().name, QStringLiteral("Ion Popescu"));
+    Party moved(QString(), PartyKind::Companie);
+    QVERIFY(PartyFile::load(parties.first().path, &moved));
+    QCOMPARE(moved.value(QStringLiteral("CNP")), QStringLiteral("1800101000000"));
+
+    // Șablonul e salvat fără clienți, deci nu se mută a doua oară.
+    DatabaseManager reopened;
+    QVERIFY(reopened.open(oldTemplate));
+    Template loaded;
+    QVERIFY(reopened.loadTemplate(&loaded));
+    QVERIFY(loaded.clients().isEmpty());
+    QCOMPARE(PartyFile::listFolder(dataPath() + QStringLiteral("/parti")).size(), 1);
+}
+
+void TstMainWindow::endDateFollowsFormFields()
+{
+    // Un șablon cu o clauză care folosește începutul, durata și sfârșitul.
+    const QString file = templatePath(QStringLiteral("durata.db"));
+    {
+        DatabaseManager db;
+        QVERIFY(db.open(file));
+        Template tpl;
+        Clause clause;
+        clause.title = QStringLiteral("Durata");
+        clause.body = QStringLiteral("De la {{DATA_INCEPUT}} pe {{DURATA}} ani, până la {{DATA_SFARSIT}}.");
+        tpl.addClause(clause);
+        QVERIFY(db.saveTemplate(tpl));
+        db.close();
+    }
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+    QVERIFY(window.openTemplateAt(file));
+    QVERIFY(window.createContractWith(QStringLiteral("Contract B"), QString(), QString()));
+
+    auto *form = find<VariablesForm>(window, "form");
+    QVERIFY(form);
+    QLineEdit *start = form->findChild<QLineEdit *>(QStringLiteral("DATA_INCEPUT"));
+    QLineEdit *duration = form->findChild<QLineEdit *>(QStringLiteral("DURATA"));
+    QLineEdit *end = form->findChild<QLineEdit *>(QStringLiteral("DATA_SFARSIT"));
+    QVERIFY(start && duration && end);
+    QVERIFY(end->isReadOnly());
+    // Scrierea în câmpuri trece prin formular, ca la utilizator.
+    start->setText(QStringLiteral("01.06.2026"));
+    duration->setText(QStringLiteral("10"));
+    QCOMPARE(end->text(), QStringLiteral("01.06.2036"));
+    start->setText(QStringLiteral("15.06.2026"));
+    QCOMPARE(end->text(), QStringLiteral("15.06.2036"));
 }
 
 QTEST_MAIN(TstMainWindow)

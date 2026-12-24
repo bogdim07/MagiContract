@@ -25,6 +25,8 @@ public:
     // Nu emite valuesChanged: schimbarea vine din model, nu de la utilizator.
     void setValues(const QMap<QString, QString> &values);
 
+    // Pune valoarea într-un singur câmp, fără să emită valuesChanged. Dacă nu există câmpul, nu face nimic.
+    void setFieldValue(const QString &name, const QString &value);
     // Valorile din câmpuri, cu numele variabilei drept cheie.
     QMap<QString, QString> values() const;
 
