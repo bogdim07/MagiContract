@@ -73,6 +73,23 @@ target_link_libraries(magicui PUBLIC magiccore Qt6::Widgets)
 add_executable(MagicContract src/main.cpp)
 target_link_libraries(MagicContract PRIVATE magicui)
 target_compile_definitions(MagicContract PRIVATE MAGIC_TEMPLATES_DIR="${MAGIC_TEMPLATES_PATH}")
+# Pictograma aplicației: resources/icons/magicontract.png. Dacă fișierul lipsește, aplicația
+# se construiește fără ea, iar pictograma nu se instalează.
+set(MAGIC_ICON_FILE "${CMAKE_SOURCE_DIR}/resources/icons/magicontract.png")
+set(MAGIC_HAS_ICON OFF)
+if(EXISTS "${MAGIC_ICON_FILE}")
+    set(MAGIC_HAS_ICON ON)
+    qt_add_resources(MagicContract magic_resources FILES resources/magicontract.qrc)
+    target_compile_definitions(MagicContract PRIVATE MAGIC_HAS_ICON)
+endif()
+# Instalare (Linux): executabilul, lansatorul din meniu și pictograma. Rulare: cmake --install build --prefix ~/.local
+include(GNUInstallDirs)
+install(TARGETS MagicContract RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES packaging/magicontract.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+if(MAGIC_HAS_ICON)
+    install(FILES "${MAGIC_ICON_FILE}" DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps
+            RENAME magicontract.png)
+endif()
 
 # Teste automate. Rulare: cmake --build build && ctest --test-dir build --output-on-failure
 enable_testing()
@@ -140,6 +157,10 @@ target_link_libraries(test_modelarendare PRIVATE magiccore Qt6::Test)
 target_compile_definitions(test_modelarendare PRIVATE MAGIC_TEMPLATES_DIR="${MAGIC_TEMPLATES_PATH}")
 add_test(NAME modelarendare COMMAND test_modelarendare)
 
+# Instalarea pune executabilul, lansatorul și pictograma în locurile așteptate.
+add_test(NAME install_layout COMMAND ${CMAKE_COMMAND}
+    -DBUILD_DIR=${CMAKE_BINARY_DIR} -DPREFIX=${CMAKE_BINARY_DIR}/install_check -DHAS_ICON=${MAGIC_HAS_ICON}
+    -P ${CMAKE_SOURCE_DIR}/tests/check_install.cmake)
 # Testele de interfață rulează fără ecran (offscreen). Dacă un dialog rămâne deschis,
 # testul se oprește după 30 de secunde, în loc să blocheze totul.
 set_tests_properties(variablesform mainwindow partypanel pdfexporter variablehighlighter PROPERTIES
