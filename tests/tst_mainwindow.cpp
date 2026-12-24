@@ -12,6 +12,7 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
@@ -231,6 +232,7 @@ private slots:
     void exportPdfAsksBeforeExportingIncompleteContract();
     void exportPdfWritesCompleteContract();
     void exportPdfCanExportIncompleteContractWhenConfirmed();
+    void missingFieldsAreCountedInStatusBar();
 
     void newTemplateCreatesFileAndRecordsIt();
     void newTemplateRefusesExistingFile();
@@ -703,6 +705,41 @@ void TstMainWindow::exportPdfCanExportIncompleteContractWhenConfirmed()
     QTest::mouseClick(exportButton, Qt::LeftButton);
     QCOMPARE(dialogsAnswered, 2);
     QVERIFY(QFileInfo::exists(path));
+}
+
+void TstMainWindow::missingFieldsAreCountedInStatusBar()
+{
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *addButton = find<QPushButton>(window, "addClauseButton");
+    auto *newContractButton = find<QPushButton>(window, "newContractButton");
+    auto *status = find<QLabel>(window, "missingLabel");
+    QVERIFY(library && addButton && newContractButton && status);
+
+    // Fără contract selectat, bara de stare nu spune nimic.
+    QVERIFY(status->text().isEmpty());
+    library->setCurrentRow(0);
+    QTest::mouseClick(addButton, Qt::LeftButton);
+    QVERIFY(status->text().isEmpty());
+
+    // Clauza 01 are șase variabile, deci contractul are șase câmpuri goale.
+    QTest::mouseClick(newContractButton, Qt::LeftButton);
+    QCOMPARE(status->text(), QString::fromUtf8("Câmpuri necompletate: 6"));
+
+    // O valoare completată scade numărul, iar una goală îl mărește la loc.
+    QVERIFY(typeInField(window, "NUME_ARENDATOR", QStringLiteral("Ion Popescu")));
+    QCOMPARE(status->text(), QString::fromUtf8("Câmpuri necompletate: 5"));
+    QVERIFY(typeInField(window, "NUME_ARENDATOR", QString()));
+    QCOMPARE(status->text(), QString::fromUtf8("Câmpuri necompletate: 6"));
+
+    // Cu toate câmpurile completate, bara spune că totul e gata.
+    for (const char *name : {"NUME_ARENDATOR", "CUI_ARENDATOR", "ADRESA_ARENDATOR",
+                             "NUME_ARENDAS", "CUI_ARENDAS", "ADRESA_ARENDAS"}) {
+        QVERIFY(typeInField(window, name, QStringLiteral("x")));
+    }
+    QCOMPARE(status->text(), QString::fromUtf8("Toate câmpurile sunt completate"));
 }
 
 void TstMainWindow::newTemplateCreatesFileAndRecordsIt()

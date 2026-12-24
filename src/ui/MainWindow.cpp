@@ -174,6 +174,12 @@ MainWindow::MainWindow(const QString &libraryPath, const QString &dataPath, QWid
         libraryList->addItem(clause.title);
     }
 
+    // Bara de stare: câmpurile necompletate ale contractului selectat. Eticheta există înainte de
+    // prima afișare, fiindcă selectElement() actualizează preview-ul și eticheta.
+    missingLabel = new QLabel;
+    missingLabel->setObjectName(QStringLiteral("missingLabel"));
+    statusBar()->addPermanentWidget(missingLabel);
+
     createMenus();
     rebuildLists();
     refreshClients();
@@ -746,6 +752,24 @@ void MainWindow::refreshPreview()
         preview->setPlainText(tpl.contracts().at(selectedIndex).render());
     } else {
         preview->clear();
+    }
+    refreshMissingLabel(); // preview-ul și câmpurile goale se schimbă împreună
+}
+
+void MainWindow::refreshMissingLabel()
+{
+    if (selection != Selection::Contract) {
+        missingLabel->clear();
+        return;
+    }
+    const int missing = tpl.contracts().at(selectedIndex).missingVariables().size();
+    if (missing == 0) {
+        missingLabel->setStyleSheet(QString());
+        missingLabel->setText(QString::fromUtf8("Toate câmpurile sunt completate"));
+    } else {
+        // Roșu, ca să se vadă că mai lipsesc date.
+        missingLabel->setStyleSheet(QStringLiteral("color: #b00020; font-weight: bold;"));
+        missingLabel->setText(QString::fromUtf8("Câmpuri necompletate: %1").arg(missing));
     }
 }
 

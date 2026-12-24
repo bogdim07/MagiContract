@@ -15,6 +15,7 @@
 
 class QAction;
 class QCloseEvent;
+class QLabel;
 class QListWidget;
 class QMenu;
 class QPlainTextEdit;
@@ -86,6 +87,7 @@ private:
     void showSelection();                           // editor, formular, preview, butoane
     void refreshForm();
     void refreshPreview();
+    void refreshMissingLabel();
     void refreshClients();
     void refreshButtons();
     void moveSelectedClause(int step);
@@ -127,6 +129,7 @@ private:
     QPushButton *saveClientButton = nullptr;
     QPushButton *fillFormButton = nullptr;
     QPushButton *exportPdfButton = nullptr;
+    QLabel *missingLabel = nullptr;   // în bara de stare: câmpurile necompletate ale contractului
     QMenu *recentMenu = nullptr;   // Open recent
     QMenu *backupMenu = nullptr;   // backup: fișierele șterse, restaurare, ștergere
     QMenu *deleteMenu = nullptr;   // Șterge backup
