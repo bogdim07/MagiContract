@@ -57,9 +57,9 @@ void TstContractHtml::clauseTitlesBecomeHeadings()
                                            "Obiectul arendării\nTerenul este Y."));
     const QString html = ContractHtml::build(contract);
     QVERIFY(html.contains(QStringLiteral("<h2>Părțile contractante</h2>")));
-    QVERIFY(html.contains(QStringLiteral("<p>Arendatorul este X.</p>")));
+    QVERIFY(html.contains(QStringLiteral("<p align=\"justify\">Arendatorul este X.</p>")));
     QVERIFY(html.contains(QStringLiteral("<h2>Obiectul arendării</h2>")));
-    QVERIFY(html.contains(QStringLiteral("<p>Terenul este Y.</p>")));
+    QVERIFY(html.contains(QStringLiteral("<p align=\"justify\">Terenul este Y.</p>")));
 }
 
 void TstContractHtml::diacriticsAreKept()
@@ -84,8 +84,8 @@ void TstContractHtml::emptyBodyStillMakesADocument()
     const QString html = ContractHtml::build(contract);
     QVERIFY(html.contains(QStringLiteral("<h1>Gol</h1>")));
     QVERIFY(html.contains(QStringLiteral("A doua parte")));
-    // Fără text, nu există paragrafe. Stilul CSS conține „p {", dar nu tagul <p>.
-    QVERIFY(!html.contains(QStringLiteral("<p>")));
+    // Fără text, nu există paragrafe de text. Spațiul dinaintea semnăturilor e făcut cu <p>&nbsp;</p>.
+    QVERIFY(!html.contains(QStringLiteral("<p align=\"justify\">")));
 }
 
 QTEST_GUILESS_MAIN(TstContractHtml)

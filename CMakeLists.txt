@@ -12,7 +12,7 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
 
 # Widgets: ferestre și butoane. Sql: baza SQLite a șabloanelor. Test: teste automate.
-find_package(Qt6 REQUIRED COMPONENTS Widgets Sql Test)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Sql Test PrintSupport)
 
 # Folderul cu clauzele din proiect. Aplicația și testele îl citesc de aici.
 set(MAGIC_TEMPLATES_PATH "${CMAKE_SOURCE_DIR}/templates")
@@ -35,6 +35,8 @@ add_library(magiccore STATIC
     src/core/Contract.cpp
     src/core/ContractHtml.h
     src/core/ContractHtml.cpp
+    src/core/PdfExporter.h
+    src/core/PdfExporter.cpp
     src/core/Template.h
     src/core/Template.cpp
     src/core/DatabaseManager.h
@@ -45,7 +47,7 @@ add_library(magiccore STATIC
     src/core/RecentFiles.cpp
 )
 target_include_directories(magiccore PUBLIC src)
-target_link_libraries(magiccore PUBLIC Qt6::Core Qt6::Sql)
+target_link_libraries(magiccore PUBLIC Qt6::Core Qt6::Sql Qt6::Gui Qt6::PrintSupport)
 
 # Interfața Qt, separată de executabil ca să o poată porni și testele.
 add_library(magicui STATIC
@@ -87,6 +89,9 @@ add_test(NAME contract COMMAND test_contract)
 add_executable(test_contracthtml tests/tst_contracthtml.cpp)
 target_link_libraries(test_contracthtml PRIVATE magiccore Qt6::Test)
 add_test(NAME contracthtml COMMAND test_contracthtml)
+add_executable(test_pdfexporter tests/tst_pdfexporter.cpp)
+target_link_libraries(test_pdfexporter PRIVATE magiccore Qt6::Test)
+add_test(NAME pdfexporter COMMAND test_pdfexporter)
 
 add_executable(test_databasemanager tests/tst_databasemanager.cpp)
 target_link_libraries(test_databasemanager PRIVATE magiccore Qt6::Test)
@@ -111,6 +116,6 @@ add_test(NAME mainwindow COMMAND test_mainwindow)
 
 # Testele de interfață rulează fără ecran (offscreen). Dacă un dialog rămâne deschis,
 # testul se oprește după 30 de secunde, în loc să blocheze totul.
-set_tests_properties(variablesform mainwindow PROPERTIES
+set_tests_properties(variablesform mainwindow pdfexporter PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
     TIMEOUT 30)

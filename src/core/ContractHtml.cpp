@@ -7,19 +7,22 @@
 
 namespace {
 
-// Stilul documentului. Qt citește un subset de CSS: font, dimensiune, aliniere și spațiere merg.
+// Stilul documentului. Qt citește un subset de CSS: font, dimensiune, centrare și spațiere merg.
+// Justificarea nu merge din CSS, deci paragrafele o primesc prin atributul align (vezi bodyHtml).
 // Marginile paginii nu sunt aici, ci în PdfExporter, fiindcă țin de foaia de hârtie.
 const QString kStyle = QStringLiteral(
     "body { font-family: 'Liberation Serif', 'DejaVu Serif', serif; font-size: 11pt; }"
     "h1 { text-align: center; font-size: 16pt; font-weight: bold; margin-bottom: 18pt; }"
     "h2 { text-align: center; font-size: 11pt; font-weight: bold; margin-top: 14pt; margin-bottom: 4pt; }"
-    "p { text-align: justify; margin-top: 0pt; margin-bottom: 6pt; }");
+    "p { margin-top: 0pt; margin-bottom: 6pt; }");
 
-// Blocul de semnături: două coloane, fiecare cu o linie de semnătură.
+// Blocul de semnături: două coloane, fiecare cu o linie de semnătură. Spațiul de deasupra
+// se face cu două rânduri goale, fiindcă Qt nu aplică marginea de sus pe tabel.
 QString signaturesHtml()
 {
     return QStringLiteral(
-        "<table width=\"100%\" style=\"margin-top: 36pt;\"><tr>"
+        "<p>&nbsp;</p><p>&nbsp;</p>"
+        "<table width=\"100%\"><tr>"
         "<td width=\"50%\" align=\"center\">Prima parte<br><br>______________________________</td>"
         "<td width=\"50%\" align=\"center\">A doua parte<br><br>______________________________</td>"
         "</tr></table>");
@@ -39,7 +42,7 @@ QString bodyHtml(const QString &body)
             html += QStringLiteral("<h2>%1</h2>").arg(ContractHtml::escape(line));
             expectTitle = false;
         } else {
-            html += QStringLiteral("<p>%1</p>").arg(ContractHtml::escape(line));
+            html += QStringLiteral("<p align=\"justify\">%1</p>").arg(ContractHtml::escape(line));
         }
     }
     return html;
