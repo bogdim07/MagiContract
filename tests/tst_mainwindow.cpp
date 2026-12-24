@@ -298,6 +298,7 @@ private:
     std::unique_ptr<QTemporaryDir> workDir;  // fișierele testului; se șterg după fiecare test
     void contractFromPartiesFillsFormAndText();
     void migrationMovesSavedClientsToPartyFiles();
+    void endDateFollowsFormFields();
 };
 
 void TstMainWindow::init()
@@ -1307,6 +1308,41 @@ void TstMainWindow::migrationMovesSavedClientsToPartyFiles()
     QVERIFY(reopened.loadTemplate(&loaded));
     QVERIFY(loaded.clients().isEmpty());
     QCOMPARE(PartyFile::listFolder(dataPath() + QStringLiteral("/parti")).size(), 1);
+}
+
+void TstMainWindow::endDateFollowsFormFields()
+{
+    // Un șablon cu o clauză care folosește începutul, durata și sfârșitul.
+    const QString file = templatePath(QStringLiteral("durata.db"));
+    {
+        DatabaseManager db;
+        QVERIFY(db.open(file));
+        Template tpl;
+        Clause clause;
+        clause.title = QStringLiteral("Durata");
+        clause.body = QStringLiteral("De la {{DATA_INCEPUT}} pe {{DURATA}} ani, până la {{DATA_SFARSIT}}.");
+        tpl.addClause(clause);
+        QVERIFY(db.saveTemplate(tpl));
+        db.close();
+    }
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+    QVERIFY(window.openTemplateAt(file));
+    QVERIFY(window.createContractWith(QStringLiteral("Contract B"), QString(), QString()));
+
+    auto *form = find<VariablesForm>(window, "form");
+    QVERIFY(form);
+    QLineEdit *start = form->findChild<QLineEdit *>(QStringLiteral("DATA_INCEPUT"));
+    QLineEdit *duration = form->findChild<QLineEdit *>(QStringLiteral("DURATA"));
+    QLineEdit *end = form->findChild<QLineEdit *>(QStringLiteral("DATA_SFARSIT"));
+    QVERIFY(start && duration && end);
+    QVERIFY(end->isReadOnly());
+    // Scrierea în câmpuri trece prin formular, ca la utilizator.
+    start->setText(QStringLiteral("01.06.2026"));
+    duration->setText(QStringLiteral("10"));
+    QCOMPARE(end->text(), QStringLiteral("01.06.2036"));
+    start->setText(QStringLiteral("15.06.2026"));
+    QCOMPARE(end->text(), QStringLiteral("15.06.2036"));
 }
 
 QTEST_MAIN(TstMainWindow)

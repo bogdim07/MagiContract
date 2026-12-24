@@ -56,6 +56,14 @@ void VariablesForm::setValues(const QMap<QString, QString> &newValues)
     }
 }
 
+void VariablesForm::setFieldValue(const QString &name, const QString &value)
+{
+    if (QLineEdit *field = fields.value(name, nullptr)) {
+        QSignalBlocker blocker(field);
+        field->setText(value);
+    }
+}
+
 QMap<QString, QString> VariablesForm::values() const
 {
     QMap<QString, QString> result;

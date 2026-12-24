@@ -845,8 +845,15 @@ void MainWindow::onFormValuesChanged()
 
     const QMap<QString, QString> values = form->values();
     for (auto it = values.cbegin(); it != values.cend(); ++it) {
+        // Data de sfârșit se calculează din început și durată, deci nu o luăm din câmpul ei.
+        if (it.key() == QLatin1String("DATA_SFARSIT")) {
+            continue;
+        }
         tpl.setContractValue(selectedIndex, it.key(), it.value());
     }
+    // Afișăm data de sfârșit calculată acum, nu cea de dinainte.
+    form->setFieldValue(QStringLiteral("DATA_SFARSIT"),
+                        tpl.contracts().at(selectedIndex).values().value(QStringLiteral("DATA_SFARSIT")));
     refreshPreview();
     updateTitle();
 }
