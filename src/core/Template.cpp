@@ -1,8 +1,37 @@
 #include "Template.h"
 
 #include "TemplateEngine.h"
+#include "Timestamp.h"
 
 #include <utility>
+
+Template::Template()
+    : templateCreatedAt(currentTimestamp())
+{
+}
+
+QString Template::name() const
+{
+    return templateName;
+}
+
+void Template::setName(const QString &newName)
+{
+    if (templateName != newName) {
+        templateName = newName;
+        modified = true;
+    }
+}
+
+QString Template::createdAt() const
+{
+    return templateCreatedAt;
+}
+
+void Template::setCreatedAt(const QString &timestamp)
+{
+    templateCreatedAt = timestamp;
+}
 
 const QList<Clause> &Template::clauses() const
 {
@@ -75,6 +104,12 @@ int Template::createContract(const QString &title)
     return contractList.size() - 1;
 }
 
+void Template::addContract(const Contract &contract)
+{
+    contractList.append(contract);
+    modified = true;
+}
+
 const QList<Contract> &Template::contracts() const
 {
     return contractList;
@@ -135,4 +170,9 @@ bool Template::applyClient(int contractIndex, int clientIndex)
 bool Template::isModified() const
 {
     return modified;
+}
+
+void Template::markSaved()
+{
+    modified = false;
 }

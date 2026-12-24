@@ -38,7 +38,7 @@ MVP-ul este versiunea minimă care funcționează cap-coadă. Dacă una dintre f
 - Pot edita textul clauzelor din șablon. Modificarea nu schimbă fișierele din `templates/`.
 - Pot deschide un fișier `.txt`, care devine o clauză nouă în șablon. Pot salva clauza sau contractul selectat într-un fișier `.txt`.
 - La crearea unui șablon nou, aleg locul fișierului `.db`. Fiecare șablon are propriul fișier.
-- Aplicația ține o listă cu șabloanele deschise recent, ca să le pot redeschide.
+- Aplicația ține o listă cu ultimele cinci șabloane deschise, ca să le pot redeschide din meniul File.
 
 ### 4.3. Variabile și formular
 - Aplicația detectează automat variabilele din șablon.
@@ -60,6 +60,12 @@ MVP-ul este versiunea minimă care funcționează cap-coadă. Dacă una dintre f
 ### 4.6. Salvare
 - Șablonul, textul contractelor generate, valorile din formulare și clienții salvați se salvează în fișierul `.db` al șablonului.
 - Când redeschid șablonul, văd toate contractele generate din el, cu textul și valorile lor, și clienții salvați.
+- Pot salva șablonul într-un alt fișier („Salvează ca").
+- Când salvez, aplicația face automat un backup al fișierului. Păstrează ultimele 5 versiuni ale fiecărui fișier, în folderul de date al aplicației, nu lângă fișierele mele.
+- Dacă salvez peste un fișier care există deja, conținutul lui vechi se pune întâi în backup. Dacă backup-ul nu reușește, salvarea se oprește.
+- Dacă șterg din greșeală un fișier de șablon, îl pot restaura din meniul File, la „Open recent", în submeniul „backup". Acolo apar ultimele 5 fișiere șterse care au backup. Restaurarea nu suprascrie niciun fișier: dacă locul inițial e ocupat, aplicația cere alt nume.
+- În același submeniu „backup", la „Șterge backup", pot șterge definitiv toate versiunile unui fișier, după confirmare. Fișierul original nu se atinge.
+- La închiderea ferestrei sau la deschiderea altui șablon, cu modificări nesalvate, aplicația întreabă: „Salvează", „Nu salva" sau „Anulează".
 
 ### 4.7. Export PDF
 - Fiecare contract generat se exportă ca PDF. În PDF, variabilele sunt înlocuite cu valorile din formular.

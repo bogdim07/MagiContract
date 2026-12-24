@@ -28,6 +28,7 @@ private slots:
     void variablesComeFromText();
     void clientsAreStoredInTemplate();
     void isModifiedOnlyAfterRealChanges();
+    void nameCreationTimeAndSavedStateAreKept();
 };
 
 void TstTemplate::addClauseAppendsCopy()
@@ -160,6 +161,33 @@ void TstTemplate::isModifiedOnlyAfterRealChanges()
     QVERIFY(!tpl.isModified());
 
     tpl.addClause(makeClause(QStringLiteral("A"), QStringLiteral("x")));
+    QVERIFY(tpl.isModified());
+}
+
+void TstTemplate::nameCreationTimeAndSavedStateAreKept()
+{
+    Template tpl;
+    QVERIFY(!tpl.createdAt().isEmpty());
+    QVERIFY(!tpl.isModified());
+
+    tpl.setName(QStringLiteral("Arendare"));
+    QCOMPARE(tpl.name(), QStringLiteral("Arendare"));
+    QVERIFY(tpl.isModified());
+
+    tpl.markSaved();
+    QVERIFY(!tpl.isModified());
+
+    // Încărcarea din fișier pune data creării și nu marchează modificări.
+    tpl.setCreatedAt(QStringLiteral("2020-01-02 03:04:05"));
+    QCOMPARE(tpl.createdAt(), QStringLiteral("2020-01-02 03:04:05"));
+    QVERIFY(!tpl.isModified());
+
+    // Un contract încărcat se adaugă așa cum e: cu text și valori.
+    Contract contract(QStringLiteral("Contract 1"), QStringLiteral("text"));
+    contract.setValue(QStringLiteral("NUME"), QStringLiteral("Ion"));
+    tpl.addContract(contract);
+    QCOMPARE(tpl.contracts().at(0).body(), QStringLiteral("text"));
+    QCOMPARE(tpl.contracts().at(0).values().value(QStringLiteral("NUME")), QStringLiteral("Ion"));
     QVERIFY(tpl.isModified());
 }
 

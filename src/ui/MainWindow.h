@@ -1,38 +1,45 @@
 #ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 
+#include "core/BackupManager.h"
 #include "core/Clause.h"
+#include "core/DatabaseManager.h"
+#include "core/RecentFiles.h"
 #include "core/Template.h"
 #include "core/TextFile.h"
 
 #include <QList>
 #include <QMainWindow>
+#include <QSettings>
 #include <QString>
 
 class QAction;
 class QCloseEvent;
 class QListWidget;
+class QMenu;
 class QPlainTextEdit;
 class QPushButton;
 class QTabWidget;
 class VariablesForm;
 
-// Fereastra principală, în trei panouri:
-// stânga: biblioteca de clauze, clauzele șablonului și contractele;
-// centru: editorul (textul elementului selectat) și preview-ul (contractul completat);
-// dreapta: formularul contractului și clienții salvați.
+// Fereastra principală: meniul File (șabloane .db, recente, backup), biblioteca de clauze (stânga),
+// editorul și preview-ul (centru), formularul și clienții salvați (dreapta).
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
 
 public:
-    explicit MainWindow(const QString &libraryPath, QWidget *parent = nullptr);
+    // libraryPath: folderul cu clauzele. dataPath: folderul de date al aplicației
+    // (setările, recentele și backup-urile).
+    MainWindow(const QString &libraryPath, const QString &dataPath, QWidget *parent = nullptr);
 
-    // Deschide un fișier .txt ca o clauză nouă în șablon. Întoarce true dacă a reușit.
+    // Operațiile pe fișiere, fără dialoguri. Meniurile le apelează după ce utilizatorul alege fișierul.
+    bool newTemplateAt(const QString &path);
+    bool openTemplateAt(const QString &path);
+    bool saveTo(const QString &path);
+
+    // Clauze și text (.txt), ca în Faza 3.
     bool addClauseFromFile(const QString &path);
-
-    // Salvează elementul selectat într-un fișier .txt: titlul pe prima linie, apoi textul.
-    // Întoarce true dacă a reușit.
     bool saveSelectedTo(const QString &path);
 
 protected:
@@ -40,8 +47,13 @@ protected:
     void closeEvent(QCloseEvent *event) override;
 
 private slots:
+    void newFile();
     void openFile();
+    void saveFile();
     void saveFileAs();
+    void importClause();
+    void exportSelection();
+    void refreshRecentMenu();
     void addLibraryClause();
     void removeTemplateClause();
     void moveTemplateClauseUp();
@@ -61,6 +73,12 @@ private:
     enum class Selection { None, LibraryClause, TemplateClause, Contract };
 
     void createMenus();
+    void refreshBackupMenu();
+    void restoreBackup(const BackupEntry &entry);
+    bool restoreBackupTo(const BackupEntry &entry, const QString &target);
+    void deleteBackup(const BackupEntry &entry);
+    bool openTemplateNow(const QString &path);
+    void refreshAfterTemplateChange();
     void selectElement(Selection kind, int index);  // schimbă selecția, fără să refacă listele
     void rebuildLists();                            // după o schimbare în șablon
     void syncListSelection();                       // pune linia activă în lista potrivită
@@ -72,13 +90,25 @@ private:
     void moveSelectedClause(int step);
     bool selectedElement(QString *title, QString *body) const;
     bool confirmDiscardChanges();
+    bool saveCurrent();   // salvează în fișierul curent; fără fișier, întreabă unde
+    bool chooseAndSave(); // dialogul „Salvează ca"
+    void makeBackup(const QString &path);
+    void updateTitle();
+    void showError(const QString &message);
     void showFileError(FileStatus status, const QString &path);
+    QString describe(const BackupEntry &entry) const;
 
     Template tpl;                  // șablonul curent, în memorie
     QList<Clause> library;         // clauzele din templates/
     Selection selection = Selection::None;
     int selectedIndex = -1;
     bool updatingEditor = false;   // true când schimbăm noi textul din editor
+
+    QSettings settings;            // setările aplicației (în folderul de date)
+    RecentFiles recent;            // fișierele deschise recent
+    BackupManager backups;         // backup-urile automate
+    DatabaseManager db;            // fișierul .db deschis
+    QString currentPath;           // fișierul șablonului; gol dacă nu există încă
 
     QListWidget *libraryList = nullptr;
     QListWidget *clauseList = nullptr;
@@ -95,7 +125,10 @@ private:
     QPushButton *newContractButton = nullptr;
     QPushButton *saveClientButton = nullptr;
     QPushButton *fillFormButton = nullptr;
-    QAction *saveAction = nullptr;
+    QMenu *recentMenu = nullptr;   // Open recent
+    QMenu *backupMenu = nullptr;   // backup: fișierele șterse, restaurare, ștergere
+    QMenu *deleteMenu = nullptr;   // Șterge backup
+    QAction *exportAction = nullptr;
 };
 
 #endif // MAINWINDOW_H

@@ -11,15 +11,17 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
 
-# Widgets: ferestre și butoane. Test: modulul Qt Test pentru teste automate.
-find_package(Qt6 REQUIRED COMPONENTS Widgets Test)
+# Widgets: ferestre și butoane. Sql: baza SQLite a șabloanelor. Test: teste automate.
+find_package(Qt6 REQUIRED COMPONENTS Widgets Sql Test)
 
 # Folderul cu clauzele din proiect. Aplicația și testele îl citesc de aici.
 set(MAGIC_TEMPLATES_PATH "${CMAKE_SOURCE_DIR}/templates")
 
-# Logica aplicației, fără interfață: șabloane, contracte, fișiere.
+# Logica aplicației, fără interfață: șabloane, contracte, fișiere, baza de date.
 # Aplicația și testele folosesc același cod.
 add_library(magiccore STATIC
+    src/core/Timestamp.h
+    src/core/Timestamp.cpp
     src/core/TextFile.h
     src/core/TextFile.cpp
     src/core/TemplateEngine.h
@@ -33,9 +35,15 @@ add_library(magiccore STATIC
     src/core/Contract.cpp
     src/core/Template.h
     src/core/Template.cpp
+    src/core/DatabaseManager.h
+    src/core/DatabaseManager.cpp
+    src/core/BackupManager.h
+    src/core/BackupManager.cpp
+    src/core/RecentFiles.h
+    src/core/RecentFiles.cpp
 )
 target_include_directories(magiccore PUBLIC src)
-target_link_libraries(magiccore PUBLIC Qt6::Core)
+target_link_libraries(magiccore PUBLIC Qt6::Core Qt6::Sql)
 
 # Interfața Qt, separată de executabil ca să o poată porni și testele.
 add_library(magicui STATIC
@@ -74,6 +82,18 @@ add_test(NAME template COMMAND test_template)
 add_executable(test_contract tests/tst_contract.cpp)
 target_link_libraries(test_contract PRIVATE magiccore Qt6::Test)
 add_test(NAME contract COMMAND test_contract)
+
+add_executable(test_databasemanager tests/tst_databasemanager.cpp)
+target_link_libraries(test_databasemanager PRIVATE magiccore Qt6::Test)
+add_test(NAME databasemanager COMMAND test_databasemanager)
+
+add_executable(test_backupmanager tests/tst_backupmanager.cpp)
+target_link_libraries(test_backupmanager PRIVATE magiccore Qt6::Test)
+add_test(NAME backupmanager COMMAND test_backupmanager)
+
+add_executable(test_recentfiles tests/tst_recentfiles.cpp)
+target_link_libraries(test_recentfiles PRIVATE magiccore Qt6::Test)
+add_test(NAME recentfiles COMMAND test_recentfiles)
 
 add_executable(test_variablesform tests/tst_variablesform.cpp)
 target_link_libraries(test_variablesform PRIVATE magicui Qt6::Test)
