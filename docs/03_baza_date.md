@@ -119,3 +119,14 @@ Simbolul `(1) ----<` înseamnă „unu la mai mulți": un rând din tabelul de s
 ## 6. Verificare de înțelegere
 
 În 3 propoziții: `Template` ține fișa șablonului, `TemplateClauses` ține clauzele lui în ordine, iar `Contracts` împreună cu `FormValues` țin contractele generate și valorile lor. `SavedClients` și `SavedClientValues` țin clienții salvați ai șablonului. Fiecare fișier `.db` conține un singur șablon.
+
+## 7. Fișierul unei părți (Faza 5)
+
+Fiecare arendator, arendaș sau companie are un fișier `.db` propriu, în folderul `parti/` din folderul de date. Fișierul are patru tabele:
+
+- `Party`: un singur rând (`id = 1`), cu `kind` (`persoana` sau `companie`), `name` (numele din listă) și `created_at`.
+- `PartyValues`: câte un rând per variabilă, cu `variable_name` (cheie unică) și `value`. Numele sunt cele din șablon, de exemplu `CNP` sau `NUME_ASOCIATIE`.
+- `PartyParcels`: câte un rând per parcelă, cu `position`, `tarla`, `parcela`, `suprafata` (hectare, `REAL`), `vecin_nord`, `vecin_sud`, `vecin_est` și `vecin_vest`.
+- `PartyActs`: câte un rând per act, cu `position`, `tip`, `numar` și `data`.
+
+Salvarea înlocuiește tot conținutul într-o tranzacție. Tabelele șablonului (`Template`, `TemplateClauses`, `Contracts`, `FormValues`) nu se schimbă. Clienții din `SavedClients` se mută în fișiere de părți la deschiderea șablonului, iar șablonul se salvează apoi fără ei.

@@ -177,3 +177,13 @@ Acest fișier notează, pentru fiecare fază, ce i-am cerut AI-ului, ce a genera
 - **Ce am decis eu:** scopul fiecărei faze, structura datelor (un fișier `.db` per șablon), politica de backup (cinci versiuni, în folderul de date, restaurarea nu suprascrie), ordinea fazelor, valorile implicite, și faptul că verificarea se face doar cu teste automate. Am confirmat fiecare plan înainte de cod.
 - **Cum am verificat:** teste automate la fiecare pas, build fără avertismente, sabotaje (cerute de proces) pentru comportamentele importante, și măsurători ale rezultatului: marginile PDF-ului, diacriticele, numărul de pagini. Aspectul l-am văzut randând PDF-ul ca imagine.
 - **Ce nu s-a verificat:** build-ul pe Windows, tipărirea la o imprimantă reală, aspectul în alte programe de citit PDF, și conținutul juridic al clauzelor din `templates/`. Textele din `templates/` sunt pentru test. Înainte de folosire trebuie verificate de un jurist, cum scrie în `docs/01_cerinte.md`.
+
+### Faza 5, a doua parte: părți, model și executabil
+
+Decizii cu utilizatorul: PDF-ul are titlul din model, fără titlu separat. Parcelele și actele stau într-un fișier `.db` pentru fiecare arendator. Datele arendatorului, arendașului și companiilor se salvează cu ele. Durata este variabilă. Totalul suprafețelor se calculează. Executabilul are lansator și pictogramă, iar pictograma o face utilizatorul.
+
+Ce s-a făcut, pe commit-uri: fișierul părții (`Party`, `PartyFile`); blocul parcelelor și datele derivate; HTML cu marcaje și PDF cu paginare explicită; modelul din `templates/` (10 clauze), cu clauzele de test în `tests/fixtures/clauses`; panoul Părți și contractul nou din părți; migrarea clienților salvați; executabil instalabil; data de sfârșit doar pentru citire.
+
+Verificări: 16 suite C++ cu 180 de funcții de test, plus testul de instalare (17 în CTest). Build strict cu `-Wall -Wextra -Wpedantic`, fără avertismente. Marginile PDF, măsurate pe imaginea paginii: 20 mm pe toate părțile, cu o abatere de cel mult 0,6 mm. Un contract de probă din model, de două pagini, a fost verificat vizual.
+
+Probleme cunoscute: primul rând al paginii următoare rămâne în stratul de text al PDF-ului, tăiat din vedere, deci copierea textului poate duplica un rând. Panoul Părți nu are încă ștergere de parte. Previzualizarea arată marcajele (`#`, `-`, `##`) ca text. Build pe Windows: nu e verificat, se face după 1.0.0.

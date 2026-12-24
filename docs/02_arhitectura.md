@@ -214,3 +214,13 @@ Storage (.db-ul șablonului): șablonul, contractele, textul lor și valorile
 - **Numele lungi de variabile se pot rupe după „_" în PDF** (Faza 5). Motivul: între cuvintele numelui, partea de sus umple spațiul gol de pe rândul de sus, în loc să rămână gol. Se face cu un caracter de lățime zero (U+200B), care nu se vede și nu schimbă textul din editor sau din preview.
 - **Avertismentul pentru câmpurile goale apare în două locuri** (Faza 5): permanent în bara de stare și ca întrebare înainte de export. Motivul: în PDF, variabilele goale rămân ca `{{NUME}}`, iar utilizatorul trebuie să știe asta.
 - **Cod în engleză, documentație în română.** Motivul: numele de clase și funcții din Qt și din documentația C++ sunt în engleză, deci codul rămâne consecvent cu ele.
+
+### 7.1 Decizii din Faza 5
+
+- Fiecare parte (arendator, arendaș, companie) are propriul fișier `.db`. Parcelele și actele aparțin arendatorului, iar datele părții intră în același fișier.
+- Parcelele se scriu în contract la generare, din blocul `{{#PARCELE}}`. Contractul rămâne o copie, ca la clienții salvați: modificarea arendatorului după aceea nu schimbă contractele generate.
+- `TABEL_PARCELE` nu este variabilă, fiindcă blocul o înlocuiește. `LISTA_ACTE` și `SUPRAFATA_TOTALA` vin din datele arendatorului. `DATA_SFARSIT` este începutul plus durata, în ani, și este doar pentru citire.
+- Textul contractului nu conține titlurile clauzelor. Titlurile de capitol se scriu cu marcajul `## `.
+- Câmpurile goale apar ca puncte în PDF. În editor și în previzualizare rămân `{{NUME}}`.
+- PDF: pagina A4 are 20 mm de margine pe toate părțile. Paginarea e explicită, iar un titlu de capitol nu rămâne singur la baza paginii.
+- Pictograma este opțională. Dacă fișierul lipsește, aplicația se construiește fără ea.

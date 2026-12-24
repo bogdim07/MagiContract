@@ -80,7 +80,26 @@ Aplicația își păstrează setările, lista fișierelor recente și backup-uri
 ctest --test-dir build --output-on-failure
 ```
 
-Sunt 13 suite de test automate, cu 137 de funcții de test. Testele de interfață rulează fără ecran (`QT_QPA_PLATFORM=offscreen`) și își folosesc fișiere temporare, deci nu ating datele reale.
+Sunt 16 suite de test C++, cu 180 de funcții de test, plus un test care verifică instalarea (17 teste în CTest). Testele de interfață rulează fără ecran (`QT_QPA_PLATFORM=offscreen`) și își folosesc fișiere temporare, deci nu ating datele reale.
+
+## Scrierea clauzelor
+
+Fiecare fișier `.txt` din `templates/` este o clauză. Prima linie este titlul din bibliotecă, iar restul este textul. Textul poate folosi:
+
+- `{{NUME}}`: o variabilă. Dacă nu are valoare, în PDF apare ca linie de puncte, ca să fie scrisă de mână.
+- `## Titlu`: titlu de capitol, îngroșat, aliniat la stânga.
+- `- text`: element cu literă, a), b), c). Literele pornesc de la a) după orice alt rând.
+- `# text`: element numerotat, 1., 2., 3. Numerele pornesc de la 1 după orice alt rând.
+- `| A | B |`: rând de tabel, de exemplu pentru semnături.
+- `**text**`: text îngroșat.
+- `{{#PARCELE}}` și `{{/PARCELE}}`: blocul dintre ele se repetă pentru fiecare parcelă a arendatorului. Cele două marcaje stau pe rânduri separate.
+- Un rând gol face spațiu.
+
+## Părți, instalare și pictogramă
+
+Fiecare arendator, arendaș sau companie are propriul fișier `.db`, în folderul de date al aplicației (`~/.local/share/MagicContract/parti`). Acolo sunt datele părții, parcelele și actele. Un contract nou ia părțile alese și copiază datele lor în contract.
+
+Instalare pe Linux: `cmake --install build --prefix ~/.local`. Instalarea pune executabilul, lansatorul din meniu și pictograma. Pictograma este fișierul `resources/icons/magicontract.png` (PNG, de cel puțin 256 × 256 px). Dacă îl adaugi după configurare, rulează din nou `cmake -S . -B build`.
 
 ## Limbă
 
