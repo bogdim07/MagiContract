@@ -17,6 +17,7 @@ private slots:
     void diacriticsAreKept();
     void signatureBlockIsAlwaysThere();
     void emptyBodyStillMakesADocument();
+    void longVariablesCanBreakAfterUnderscore();
 };
 
 void TstContractHtml::escapeProtectsHtmlCharacters()
@@ -86,6 +87,14 @@ void TstContractHtml::emptyBodyStillMakesADocument()
     QVERIFY(html.contains(QStringLiteral("A doua parte")));
     // Fără text, nu există paragrafe de text. Spațiul dinaintea semnăturilor e făcut cu <p>&nbsp;</p>.
     QVERIFY(!html.contains(QStringLiteral("<p align=\"justify\">")));
+}
+
+void TstContractHtml::longVariablesCanBreakAfterUnderscore()
+{
+    // Rândul poate fi rupt după „_" în numele variabilei, ca bucata de sus să umple spațiul gol.
+    const Contract contract(QStringLiteral("T"), QStringLiteral("Clauza\nAdresa {{ADRESA_ARENDAS}}."));
+    const QString html = ContractHtml::build(contract);
+    QVERIFY(html.contains(QString::fromUtf8("<p align=\"justify\">Adresa {{ADRESA_\u200BARENDAS}}.</p>")));
 }
 
 QTEST_GUILESS_MAIN(TstContractHtml)

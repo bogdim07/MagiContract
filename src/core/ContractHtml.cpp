@@ -1,8 +1,10 @@
 #include "ContractHtml.h"
 
 #include "Contract.h"
+#include "TemplateEngine.h"
 
 #include <QChar>
+#include <QRegularExpression>
 #include <QString>
 
 namespace {
@@ -28,6 +30,26 @@ QString signaturesHtml()
         "</tr></table>");
 }
 
+// Într-un nume lung de variabilă, rândul se poate rupe după fiecare „_". Caracterul de lățime zero
+// U+200B marchează locul de rupere și nu se vede. Așa, bucata de sus a numelui umple spațiul gol de pe
+// rândul de sus, iar restul merge pe rândul următor.
+QString allowBreaksInVariables(const QString &escapedText)
+{
+    QString result;
+    qsizetype copiedUpTo = 0;
+    QRegularExpressionMatchIterator it = TemplateEngine::variablePattern().globalMatch(escapedText);
+    while (it.hasNext()) {
+        const QRegularExpressionMatch match = it.next();
+        result += escapedText.mid(copiedUpTo, match.capturedStart() - copiedUpTo);
+        QString variable = match.captured(0);
+        variable.replace(QLatin1Char('_'), QStringLiteral("_\u200B"));
+        result += variable;
+        copiedUpTo = match.capturedEnd();
+    }
+    result += escapedText.mid(copiedUpTo);
+    return result;
+}
+
 // Textul împărțit în blocuri, despărțite de rânduri goale. Primul rând al fiecărui bloc
 // este titlul clauzei, iar restul rândurilor sunt paragrafe.
 QString bodyHtml(const QString &body)
@@ -39,10 +61,10 @@ QString bodyHtml(const QString &body)
         if (line.isEmpty()) {
             expectTitle = true;
         } else if (expectTitle) {
-            html += QStringLiteral("<h2>%1</h2>").arg(ContractHtml::escape(line));
+            html += QStringLiteral("<h2>%1</h2>").arg(allowBreaksInVariables(ContractHtml::escape(line)));
             expectTitle = false;
         } else {
-            html += QStringLiteral("<p align=\"justify\">%1</p>").arg(ContractHtml::escape(line));
+            html += QStringLiteral("<p align=\"justify\">%1</p>").arg(allowBreaksInVariables(ContractHtml::escape(line)));
         }
     }
     return html;
