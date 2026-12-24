@@ -14,7 +14,8 @@ namespace {
 // Marginile paginii nu sunt aici, ci în PdfExporter, fiindcă țin de foaia de hârtie.
 const QString kStyle = QStringLiteral(
     "body { font-family: 'Times New Roman', 'Liberation Serif', serif; font-size: 10pt; }"
-    "p { margin-top: 0pt; margin-bottom: 4pt; }");
+    "p { margin-top: 0pt; margin-bottom: 4pt; }"
+    "h2 { font-size: 10pt; font-weight: bold; text-align: left; margin-top: 10pt; margin-bottom: 4pt; }");
 
 // Textul unui rând, scapat, cu **...** îngroșat.
 QString inlineHtml(const QString &text)
@@ -27,8 +28,8 @@ QString inlineHtml(const QString &text)
 
 QString headingHtml(const QString &text)
 {
-    return QStringLiteral("<p style=\"margin-top: 10pt; margin-bottom: 4pt;\"><b>%1</b></p>")
-        .arg(inlineHtml(text));
+    // <h2> îi spune PdfExporter că e titlu, ca să nu rămână singur la baza unei pagini.
+    return QStringLiteral("<h2>%1</h2>").arg(inlineHtml(text));
 }
 
 QString paragraphHtml(const QString &text)
@@ -36,10 +37,14 @@ QString paragraphHtml(const QString &text)
     return QStringLiteral("<p align=\"justify\">%1</p>").arg(inlineHtml(text));
 }
 
-// Un element de listă. Eticheta (a), 1.) se scrie în text, iar rândul e indentat.
+// Un element de listă: eticheta (a), 1.) într-o coloană îngustă, textul în alta. Rândurile următoare
+// ale elementului se aliniază sub text, nu sub etichetă.
 QString itemHtml(const QString &label, const QString &text)
 {
-    return QStringLiteral("<p align=\"justify\" style=\"margin-left: 18pt;\">%1 %2</p>")
+    return QStringLiteral("<table width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\"><tr>"
+                          "<td width=\"7%\" valign=\"top\">%1</td>"
+                          "<td valign=\"top\"><p align=\"justify\">%2</p></td>"
+                          "</tr></table>")
         .arg(label, inlineHtml(text));
 }
 

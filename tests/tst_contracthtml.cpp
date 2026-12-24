@@ -59,7 +59,7 @@ void TstContractHtml::headingsAreBoldAndLeftAligned()
 {
     Contract contract(QStringLiteral("Contract 1"), QStringLiteral("## CAPITOLUL I. PĂRȚILE\nArt. 1."));
     const QString html = ContractHtml::build(contract);
-    QVERIFY(html.contains(QStringLiteral("<b>CAPITOLUL I. PĂRȚILE</b>")));
+    QVERIFY(html.contains(QStringLiteral("<h2>CAPITOLUL I. PĂRȚILE</h2>")));
     QVERIFY(!html.contains(QStringLiteral("text-align: center")));
     QVERIFY(html.contains(QStringLiteral("<p align=\"justify\">Art. 1.</p>")));
 }
@@ -76,19 +76,21 @@ void TstContractHtml::lettersRestartAfterAnotherLine()
     Contract contract(QStringLiteral("Contract 1"),
                       QStringLiteral("Art. 7.\n- primul\n- al doilea\nText liber.\n- din nou"));
     const QString html = ContractHtml::build(contract);
-    QVERIFY(html.contains(QStringLiteral("a) primul</p>")));
-    QVERIFY(html.contains(QStringLiteral("b) al doilea</p>")));
-    QVERIFY(html.contains(QStringLiteral("a) din nou</p>")));
-    QVERIFY(!html.contains(QStringLiteral("c) din nou")));
+    // Fiecare element e un rând de tabel: eticheta în prima celulă, textul în a doua.
+    QCOMPARE(html.count(QStringLiteral(">a)</td>")), 2);
+    QCOMPARE(html.count(QStringLiteral(">b)</td>")), 1);
+    QVERIFY(!html.contains(QStringLiteral(">c)</td>")));
+    QVERIFY(html.contains(QStringLiteral(">primul</p>")));
+    QVERIFY(html.contains(QStringLiteral(">din nou</p>")));
 }
 
 void TstContractHtml::numbersRestartAfterAnotherLine()
 {
     Contract contract(QStringLiteral("Contract 1"), QStringLiteral("# Terenul 1\n# Terenul 2\n\n# Terenul 3"));
     const QString html = ContractHtml::build(contract);
-    QVERIFY(html.contains(QStringLiteral("1. Terenul 1</p>")));
-    QVERIFY(html.contains(QStringLiteral("2. Terenul 2</p>")));
-    QVERIFY(html.contains(QStringLiteral("1. Terenul 3</p>")));
+    QCOMPARE(html.count(QStringLiteral(">1.</td>")), 2);
+    QCOMPARE(html.count(QStringLiteral(">2.</td>")), 1);
+    QVERIFY(html.contains(QStringLiteral(">Terenul 3</p>")));
 }
 
 void TstContractHtml::signatureRowBecomesTable()
