@@ -192,6 +192,12 @@ const QList<SavedClient> &Template::clients() const
     return clientList;
 }
 
+void Template::clearClients()
+{
+    clientList.clear();
+    modified = true;
+}
+
 bool Template::applyClient(int contractIndex, int clientIndex)
 {
     if (contractIndex < 0 || contractIndex >= contractList.size()) {

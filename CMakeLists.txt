@@ -63,6 +63,10 @@ add_library(magicui STATIC
     src/ui/MainWindow.cpp
     src/ui/VariableHighlighter.h
     src/ui/VariableHighlighter.cpp
+    src/ui/PartyPanel.h
+    src/ui/PartyPanel.cpp
+    src/ui/ContractDialog.h
+    src/ui/ContractDialog.cpp
 )
 target_link_libraries(magicui PUBLIC magiccore Qt6::Widgets)
 
@@ -127,6 +131,9 @@ add_executable(test_mainwindow tests/tst_mainwindow.cpp)
 target_link_libraries(test_mainwindow PRIVATE magicui Qt6::Test)
 target_compile_definitions(test_mainwindow PRIVATE MAGIC_TEMPLATES_DIR="${MAGIC_FIXTURES_PATH}")
 add_test(NAME mainwindow COMMAND test_mainwindow)
+add_executable(test_partypanel tests/tst_partypanel.cpp)
+target_link_libraries(test_partypanel PRIVATE magicui Qt6::Test)
+add_test(NAME partypanel COMMAND test_partypanel)
 # Modelul real din templates/: conținut, variabile și un contract completat cap-coadă.
 add_executable(test_modelarendare tests/tst_modelarendare.cpp)
 target_link_libraries(test_modelarendare PRIVATE magiccore Qt6::Test)
@@ -135,6 +142,6 @@ add_test(NAME modelarendare COMMAND test_modelarendare)
 
 # Testele de interfață rulează fără ecran (offscreen). Dacă un dialog rămâne deschis,
 # testul se oprește după 30 de secunde, în loc să blocheze totul.
-set_tests_properties(variablesform mainwindow pdfexporter variablehighlighter PROPERTIES
+set_tests_properties(variablesform mainwindow partypanel pdfexporter variablehighlighter PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
     TIMEOUT 30)

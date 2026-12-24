@@ -16,6 +16,12 @@
 
 namespace {
 
+// Un text gol, dar nenul. Un QString nul s-ar scrie NULL, iar coloanele nu admit NULL.
+QString nonNull(const QString &text)
+{
+    return text.isNull() ? QStringLiteral("") : text;
+}
+
 // Fiecare operație are o conexiune cu nume unic, ca să nu se amestece două operații.
 QString uniqueConnectionName()
 {
@@ -77,7 +83,7 @@ bool writeTables(QSqlDatabase &db, const Party &party, QString *errorText)
     if (!execute(query, QStringLiteral("DELETE FROM Party"), {}, errorText)
         || !execute(query,
                     QStringLiteral("INSERT INTO Party (id, kind, name, created_at) VALUES (1, ?, ?, ?)"),
-                    {Party::kindToText(party.kind()), party.name(), party.createdAt()}, errorText)) {
+                    {Party::kindToText(party.kind()), nonNull(party.name()), nonNull(party.createdAt())}, errorText)) {
         return false;
     }
     if (!execute(query, QStringLiteral("DELETE FROM PartyValues"), {}, errorText)) {
@@ -86,7 +92,7 @@ bool writeTables(QSqlDatabase &db, const Party &party, QString *errorText)
     const QMap<QString, QString> values = party.values();
     for (auto it = values.cbegin(); it != values.cend(); ++it) {
         if (!execute(query, QStringLiteral("INSERT INTO PartyValues (variable_name, value) VALUES (?, ?)"),
-                     {it.key(), it.value()}, errorText)) {
+                     {nonNull(it.key()), nonNull(it.value())}, errorText)) {
             return false;
         }
     }
@@ -99,8 +105,8 @@ bool writeTables(QSqlDatabase &db, const Party &party, QString *errorText)
                      QStringLiteral("INSERT INTO PartyParcels (position, tarla, parcela, suprafata, "
                                     "vecin_nord, vecin_sud, vecin_est, vecin_vest) "
                                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?)"),
-                     {position, row.tarla, row.parcela, row.suprafata, row.vecinNord, row.vecinSud,
-                      row.vecinEst, row.vecinVest},
+                     {position, nonNull(row.tarla), nonNull(row.parcela), row.suprafata, nonNull(row.vecinNord),
+                      nonNull(row.vecinSud), nonNull(row.vecinEst), nonNull(row.vecinVest)},
                      errorText)) {
             return false;
         }
@@ -113,7 +119,7 @@ bool writeTables(QSqlDatabase &db, const Party &party, QString *errorText)
     for (const ActRow &act : party.acts()) {
         if (!execute(query,
                      QStringLiteral("INSERT INTO PartyActs (position, tip, numar, data) VALUES (?, ?, ?, ?)"),
-                     {position, act.tip, act.numar, act.data}, errorText)) {
+                     {position, nonNull(act.tip), nonNull(act.numar), nonNull(act.data)}, errorText)) {
             return false;
         }
         ++position;

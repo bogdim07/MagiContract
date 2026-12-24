@@ -48,6 +48,8 @@ public:
     // Clienții
     void addClient(const SavedClient &client);
     const QList<SavedClient> &clients() const;
+    // Scoate clienții din șablon, după ce au fost mutați în fișiere de părți.
+    void clearClients();
     bool applyClient(int contractIndex, int clientIndex);
 
     // Starea de modificări: true dacă s-a schimbat ceva de la ultima salvare sau încărcare.
