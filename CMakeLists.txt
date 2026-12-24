@@ -45,6 +45,10 @@ add_library(magiccore STATIC
     src/core/BackupManager.cpp
     src/core/RecentFiles.h
     src/core/RecentFiles.cpp
+    src/core/Party.h
+    src/core/Party.cpp
+    src/core/PartyFile.h
+    src/core/PartyFile.cpp
 )
 target_include_directories(magiccore PUBLIC src)
 target_link_libraries(magiccore PUBLIC Qt6::Core Qt6::Sql Qt6::Gui Qt6::PrintSupport)
@@ -109,6 +113,9 @@ add_test(NAME backupmanager COMMAND test_backupmanager)
 add_executable(test_recentfiles tests/tst_recentfiles.cpp)
 target_link_libraries(test_recentfiles PRIVATE magiccore Qt6::Test)
 add_test(NAME recentfiles COMMAND test_recentfiles)
+add_executable(test_party tests/tst_party.cpp)
+target_link_libraries(test_party PRIVATE magiccore Qt6::Test)
+add_test(NAME party COMMAND test_party)
 
 add_executable(test_variablesform tests/tst_variablesform.cpp)
 target_link_libraries(test_variablesform PRIVATE magicui Qt6::Test)
