@@ -166,8 +166,8 @@ Acest fișier notează, pentru fiecare fază, ce i-am cerut AI-ului, ce a genera
   - Două `#include` lipsă (`QStatusBar`, `QLineEdit`) au oprit compilarea.
 - **Ce am modificat eu (decizii):**
   - Valorile implicite: `QPrinter` pentru PDF, căutarea filtrează biblioteca și nu clauzele șablonului, avertismentul în bara de stare și ca întrebare, etichete noi în română, Windows după `v1.0`.
-  - Titlul din PDF este titlul contractului, „Contract 1" dacă nu e redenumit. Am lăsat așa, rămâne de decis.
-  - Justificarea lasă spații mari în rândurile cu cuvinte lungi, cum e `{{ADRESA_ARENDAS}}`. Am păstrat justificarea, pentru aspectul de contract.
+  - Titlul din PDF este titlul contractului, „Contract 1" dacă nu e redenumit. Confirmat: rămâne așa.
+  - Justificarea lasă spații mari în rândurile cu cuvinte lungi, cum e `{{ADRESA_ARENDAS}}`. Confirmat: păstrăm justificarea. Golul rămas se reduce acolo unde numele variabilei are „_": partea de sus a numelui urcă pe rândul de sus, iar restul coboară. Între cuvintele unui nume lung fără „_" sau spațiu, golul poate rămâne. În PDF apare după fiecare „_" un caracter de lățime zero, care nu se vede.
 - **Ce nu am înțeles încă (de revizuit):** `QTextDocument` și `QPrinter` (marginile și paginile), `QSyntaxHighlighter` (cum se moștenește și ce face `highlightBlock`), `QFileDialog` (de ce își reseteaza numele), `QMetaObject::invokeMethod`.
 - **Commit / tag:** (se completează după merge și tag `v1.0`)
 

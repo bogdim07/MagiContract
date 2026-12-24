@@ -211,5 +211,6 @@ Storage (.db-ul șablonului): șablonul, contractele, textul lor și valorile
 - **Contractul se transformă întâi în HTML, apoi în PDF** (Faza 5). Motivul: HTML-ul se poate testa fără să scrii PDF, iar scrierea în PDF stă într-un singur loc, `PdfExporter`.
 - **Justificarea paragrafelor se face cu atributul `align="justify"`**, nu cu CSS. Motivul: Qt nu aplică `text-align: justify` din CSS. Marginea de 25 mm se obține cu 5 mm în `QPrinter`, pentru că `QTextDocument::print()` adaugă singur aproximativ 20 mm.
 - **Colorarea variabilelor nu marchează șablonul ca modificat** (Faza 5). Motivul: colorarea e aspect, nu conținut.
+- **Numele lungi de variabile se pot rupe după „_" în PDF** (Faza 5). Motivul: între cuvintele numelui, partea de sus umple spațiul gol de pe rândul de sus, în loc să rămână gol. Se face cu un caracter de lățime zero (U+200B), care nu se vede și nu schimbă textul din editor sau din preview.
 - **Avertismentul pentru câmpurile goale apare în două locuri** (Faza 5): permanent în bara de stare și ca întrebare înainte de export. Motivul: în PDF, variabilele goale rămân ca `{{NUME}}`, iar utilizatorul trebuie să știe asta.
 - **Cod în engleză, documentație în română.** Motivul: numele de clase și funcții din Qt și din documentația C++ sunt în engleză, deci codul rămâne consecvent cu ele.
