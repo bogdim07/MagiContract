@@ -33,6 +33,8 @@ add_library(magiccore STATIC
     src/core/SavedClient.cpp
     src/core/Contract.h
     src/core/Contract.cpp
+    src/core/ContractHtml.h
+    src/core/ContractHtml.cpp
     src/core/Template.h
     src/core/Template.cpp
     src/core/DatabaseManager.h
@@ -82,6 +84,9 @@ add_test(NAME template COMMAND test_template)
 add_executable(test_contract tests/tst_contract.cpp)
 target_link_libraries(test_contract PRIVATE magiccore Qt6::Test)
 add_test(NAME contract COMMAND test_contract)
+add_executable(test_contracthtml tests/tst_contracthtml.cpp)
+target_link_libraries(test_contracthtml PRIVATE magiccore Qt6::Test)
+add_test(NAME contracthtml COMMAND test_contracthtml)
 
 add_executable(test_databasemanager tests/tst_databasemanager.cpp)
 target_link_libraries(test_databasemanager PRIVATE magiccore Qt6::Test)
