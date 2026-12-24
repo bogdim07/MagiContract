@@ -68,4 +68,27 @@ Acest fișier notează, pentru fiecare fază, ce i-am cerut AI-ului, ce a genera
   - Avertizarea pentru modificări nesalvate apare la deschiderea altui fișier și la închiderea ferestrei.
 - **Corecturi:** la prima versiune a citirii, AI-ul a folosit `QStringDecoder::Utf8`. Varianta aceasta nu raportează octeții invalizi. Am trecut la `QStringConverter::Utf8` și am verificat cu test.
 - **Ce nu am înțeles încă (de revizuit):** semnale și sloturi, `QFileDialog`, `QMessageBox` cu rulare modală (`exec()`), `QStringDecoder`, și diferența dintre octeți și text.
-- **Commit / tag:** (se completează după commit și tag `v0.1`)
+- **Commit / tag:** `2f62e08`, tag `v0.1`, publicate pe GitHub
+
+## Faza 2: formularul dinamic și motorul de înlocuire (`v0.2`)
+
+- **Data:** 2026-12-24
+- **Ce am cerut AI-ului:** `TemplateEngine::render()`, formularul generat din variabile, butonul „Generează preview" și teste automate. Am confirmat patru decizii: câmpul gol rămâne `{{NUME}}` în preview, formularul înlocuiește lista din Faza 1, „Detectează câmpuri" reconstruiește formularul păstrând valorile, iar preview-ul este sub editor.
+- **Ce a generat AI-ul:**
+  - `src/core/TemplateEngine.h/.cpp`: funcția `render()`, adăugată lângă `extractVariables()`.
+  - `src/ui/VariablesForm.h/.cpp` (nou): formularul cu câte un `QLineEdit` pentru fiecare variabilă.
+  - `src/ui/MainWindow.h/.cpp`: formularul, butonul „Generează preview" și panoul de preview.
+  - `tests/tst_variablesform.cpp` (nou), plus cazuri noi în `tst_templateengine.cpp` și `tst_mainwindow.cpp`.
+- **Ce am verificat:**
+  - 38 de funcții de test trec (`ctest`).
+  - Am scos golirea formularului din `loadFile()`. A căzut testul `loadFileClearsFormAndPreview`, apoi am restaurat codul.
+  - Build fără avertismente la `-Wall -Wextra -Wpedantic`.
+  - Am stricat intenționat `render()`, ca să nu mai păstreze `{{NUME}}` pentru câmpurile goale. Au căzut testele `templateengine` și `mainwindow`. Apoi am restaurat codul, și toate testele au trecut.
+- **Ce am modificat eu (decizii):**
+  - Câmpul gol rămâne `{{NUME}}` în preview, ca să se vadă ce lipsește.
+  - Formularul înlocuiește lista de variabile din Faza 1.
+  - „Detectează câmpuri" reconstruiește formularul și păstrează valorile deja scrise.
+  - Preview-ul este un panou read-only sub editor. Faza 3 îl mută într-un tab.
+  - Formularul și preview-ul se golesc la deschiderea unui alt fișier. Deschiderea trece prin `loadFile()`, care întreabă întâi de modificări. Întrebarea apare după ce alegi fișierul, nu înainte, ca să nu se pună de două ori în același flux.
+- **Ce nu am înțeles încă (de revizuit):** `QFormLayout`, `QSplitter`, diferența dintre `QMap` și `QHash`, și tipul `qsizetype`.
+- **Commit / tag:** (se completează după commit și tag `v0.2`)

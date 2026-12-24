@@ -15,6 +15,7 @@ class TstTemplateEngine : public QObject
     Q_OBJECT
 
 private slots:
+    // extractVariables
     void findsVariablesOnceInOrder();
     void findsAdjacentVariables();
     void acceptsDigitsAndUnderscores();
@@ -24,6 +25,14 @@ private slots:
     void ignoresNonAsciiNames();
     void outerBracesStayAsText();
     void emptyOrPlainTextHasNoVariables();
+
+    // render
+    void replacesAllOccurrences();
+    void valueWithTagIsNotReplacedAgain();
+    void emptyOrMissingValueKeepsTag();
+    void replacesDiacriticsInValues();
+    void unclosedTagStaysText();
+    void textWithoutVariablesIsUnchanged();
 };
 
 void TstTemplateEngine::findsVariablesOnceInOrder()
@@ -78,6 +87,53 @@ void TstTemplateEngine::emptyOrPlainTextHasNoVariables()
 {
     QCOMPARE(variablesIn(""), QStringList());
     QCOMPARE(variablesIn("Fara nicio variabila"), QStringList());
+}
+
+void TstTemplateEngine::replacesAllOccurrences()
+{
+    const QMap<QString, QString> values{{QStringLiteral("NUME"), QStringLiteral("Ion")}};
+    QCOMPARE(TemplateEngine::render(QStringLiteral("{{NUME}} si {{NUME}}"), values),
+             QStringLiteral("Ion si Ion"));
+}
+
+void TstTemplateEngine::valueWithTagIsNotReplacedAgain()
+{
+    // Valoarea lui A conține {{B}}. Nu trebuie înlocuit din nou, deci rămâne literal.
+    const QMap<QString, QString> values{{QStringLiteral("A"), QStringLiteral("{{B}}")},
+                                        {QStringLiteral("B"), QStringLiteral("x")}};
+    QCOMPARE(TemplateEngine::render(QStringLiteral("{{A}} {{B}}"), values),
+             QStringLiteral("{{B}} x"));
+}
+
+void TstTemplateEngine::emptyOrMissingValueKeepsTag()
+{
+    // A are valoare goală, B lipsește din dicționar. Ambele rămân ca etichete.
+    const QMap<QString, QString> values{{QStringLiteral("A"), QString()}};
+    QCOMPARE(TemplateEngine::render(QStringLiteral("{{A}} {{B}}"), values),
+             QStringLiteral("{{A}} {{B}}"));
+}
+
+void TstTemplateEngine::replacesDiacriticsInValues()
+{
+    const QMap<QString, QString> values{{QStringLiteral("NUME"), QString::fromUtf8("Ștefan Țăran")}};
+    QCOMPARE(TemplateEngine::render(QString::fromUtf8("Domnul {{NUME}}, ăâîșț"), values),
+             QString::fromUtf8("Domnul Ștefan Țăran, ăâîșț"));
+}
+
+void TstTemplateEngine::unclosedTagStaysText()
+{
+    // Primul {{NUME fără închidere rămâne text. Al doilea {{NUME}} se înlocuiește.
+    const QMap<QString, QString> values{{QStringLiteral("NUME"), QStringLiteral("Ion")}};
+    QCOMPARE(TemplateEngine::render(QStringLiteral("{{NUME fara inchidere {{NUME}}"), values),
+             QStringLiteral("{{NUME fara inchidere Ion"));
+}
+
+void TstTemplateEngine::textWithoutVariablesIsUnchanged()
+{
+    const QMap<QString, QString> values{{QStringLiteral("NUME"), QStringLiteral("Ion")}};
+    QCOMPARE(TemplateEngine::render(QStringLiteral("Fara variabile {{ nume }}"), values),
+             QStringLiteral("Fara variabile {{ nume }}"));
+    QCOMPARE(TemplateEngine::render(QString(), values), QString());
 }
 
 QTEST_APPLESS_MAIN(TstTemplateEngine)

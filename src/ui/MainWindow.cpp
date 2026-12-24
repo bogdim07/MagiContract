@@ -1,50 +1,63 @@
 #include "MainWindow.h"
 
 #include "core/TemplateEngine.h"
+#include "ui/VariablesForm.h"
 
 #include <QAction>
 #include <QCloseEvent>
 #include <QFileDialog>
 #include <QHBoxLayout>
 #include <QKeySequence>
-#include <QListWidget>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QSplitter>
 #include <QStringList>
 #include <QVBoxLayout>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , editor(new QPlainTextEdit)
+    , preview(new QPlainTextEdit)
     , detectButton(new QPushButton("Detectează câmpuri"))
-    , variablesList(new QListWidget)
+    , generateButton(new QPushButton("Generează preview"))
+    , form(new VariablesForm)
 {
     setWindowTitle("MagicContract");
-    resize(900, 600);
+    resize(1000, 650);
 
     // Numele ajută testele să găsească widgeturile.
     editor->setObjectName("editor");
+    preview->setObjectName("preview");
+    preview->setReadOnly(true); // preview-ul se citește, nu se editează
     detectButton->setObjectName("detectButton");
-    variablesList->setObjectName("variablesList");
+    generateButton->setObjectName("generateButton");
+    form->setObjectName("form");
 
-    // Stânga: editorul, cu 3 părți din lățime. Dreapta: butonul și lista, cu 1 parte.
-    QWidget *central = new QWidget(this);
-    QHBoxLayout *mainLayout = new QHBoxLayout(central);
+    // Sus: editorul. Jos: preview-ul. Linia dintre ele se poate trage cu mouse-ul.
+    QSplitter *leftSide = new QSplitter(Qt::Vertical);
+    leftSide->addWidget(editor);
+    leftSide->addWidget(preview);
 
+    // Dreapta: butonul de detectare, formularul și butonul de preview.
     QVBoxLayout *sidePanel = new QVBoxLayout;
     sidePanel->addWidget(detectButton);
-    sidePanel->addWidget(variablesList);
+    sidePanel->addWidget(form);
+    sidePanel->addWidget(generateButton);
+    sidePanel->addStretch();
 
-    mainLayout->addWidget(editor, 3);
+    QWidget *central = new QWidget(this);
+    QHBoxLayout *mainLayout = new QHBoxLayout(central);
+    mainLayout->addWidget(leftSide, 3);
     mainLayout->addLayout(sidePanel, 1);
     setCentralWidget(central);
 
     // Semnal -> slot: fiecare schimbare de text și fiecare clic pe buton apelează o funcție.
     connect(editor, &QPlainTextEdit::textChanged, this, &MainWindow::onEditorTextChanged);
     connect(detectButton, &QPushButton::clicked, this, &MainWindow::detectVariables);
+    connect(generateButton, &QPushButton::clicked, this, &MainWindow::generatePreview);
 
     createMenus();
 }
@@ -64,24 +77,33 @@ void MainWindow::createMenus()
 
 void MainWindow::openFile()
 {
-    if (!confirmDiscardChanges()) {
-        return; // utilizatorul a ales Anulează
-    }
-
     const QString path = QFileDialog::getOpenFileName(this, "Deschide fișier text", QString(),
                                                       "Fișiere text (*.txt)");
     if (path.isEmpty()) {
         return; // utilizatorul a apăsat Cancel
     }
+    loadFile(path);
+}
+
+bool MainWindow::loadFile(const QString &path)
+{
+    // Nu pierdem modificările fără să întrebăm.
+    if (!confirmDiscardChanges()) {
+        return false;
+    }
 
     const FileStatus status = document.load(path);
     if (status != FileStatus::Ok) {
         showFileError(status, path);
-        return;
+        return false;
     }
 
     editor->setPlainText(document.text());
-    variablesList->clear(); // lista veche aparținea fișierului anterior
+
+    // Formularul și preview-ul aparțin fișierului anterior, deci se golesc.
+    form->setVariables(QStringList());
+    preview->clear();
+    return true;
 }
 
 bool MainWindow::saveFile()
@@ -148,11 +170,14 @@ void MainWindow::onEditorTextChanged()
 
 void MainWindow::detectVariables()
 {
-    variablesList->clear();
+    // Logica stă în Core. Formularul primește lista și își reconstruiește câmpurile.
+    form->setVariables(TemplateEngine::extractVariables(editor->toPlainText()));
+}
 
-    // Logica stă în Core. UI-ul trimite textul și afișează rezultatul.
-    const QStringList variables = TemplateEngine::extractVariables(editor->toPlainText());
-    variablesList->addItems(variables);
+void MainWindow::generatePreview()
+{
+    // Înlocuim variabilele cu valorile din formular. Textul din editor rămâne neschimbat.
+    preview->setPlainText(TemplateEngine::render(editor->toPlainText(), form->values()));
 }
 
 void MainWindow::showFileError(FileStatus status, const QString &path)

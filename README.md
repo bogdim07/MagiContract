@@ -6,7 +6,7 @@ Proiect de învățare, scris în C++ cu Qt. SQLite pentru stocare vine în faze
 
 ## Stare
 
-Faza 1 (`v0.1`): fereastră cu editor de text, Open și Save pentru fișiere `.txt`, detectarea variabilelor `{{...}}` și avertizare la modificări nesalvate.
+Faza 2 (`v0.2`): formularul se generează din variabilele `{{...}}` din text, iar butonul „Generează preview" arată contractul completat. Faza 1 (`v0.1`) adaugă editorul, Open și Save pentru fișiere `.txt`, detectarea variabilelor și avertizarea la modificări nesalvate.
 
 ## Cerințe
 
@@ -20,7 +20,7 @@ Faza 1 (`v0.1`): fereastră cu editor de text, Open și Save pentru fișiere `.t
 ```
 docs/          cerințe, arhitectură, schema bazei de date, jurnal AI
 src/core/      logica aplicației, fără ferestre
-src/ui/        fereastra Qt
+src/ui/        interfața Qt: fereastra, formularul
 tests/         teste automate
 templates/     clauzele contractelor, un fișier per clauză (din Faza 3)
 ```
