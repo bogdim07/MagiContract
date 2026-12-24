@@ -16,7 +16,7 @@ Acest fișier notează, pentru fiecare fază, ce i-am cerut AI-ului, ce a genera
 - **Commit / tag:**
 ```
 
-## Faza 0: fundație, GitHub și specificații (în lucru)
+## Faza 0: fundație, GitHub și specificații (finalizată)
 
 - **Data:** 2026-12-24
 - **Ce am cerut AI-ului:** structura repo-ului, documentația de cerințe, arhitectură și baza de date, `.gitignore`, `README.md`, jurnalul.
@@ -45,4 +45,27 @@ Acest fișier notează, pentru fiecare fază, ce i-am cerut AI-ului, ce a genera
   - Biblioteca de tipuri de contracte gata făcute intră după MVP, ca fază separată. Primul tip este contractul de arendare, motivul principal al proiectului.
   - Clienții salvați intră în MVP (faza 4 îi lista ca opțional).
 - **Ce nu am înțeles încă:** (se completează pe parcurs)
-- **Commit / tag:** (se completează după primul commit al Fazei 0)
+- **Commit / tag:** `5a0cd5b`, pe `origin/main`
+
+## Faza 1: prima fereastră Qt și editorul de bază (`v0.1`)
+
+- **Data:** 2026-12-24
+- **Ce am cerut AI-ului:** fereastra Qt, editorul, Open și Save pentru `.txt`, detectarea variabilelor `{{...}}`, cazurile limită, avertizarea la modificări nesalvate și teste automate. Am cerut ca testele să fie automate, fără testare manuală.
+- **Ce a generat AI-ul:**
+  - `CMakeLists.txt` și `src/main.cpp`
+  - `src/core/TemplateEngine.h/.cpp` și `src/core/Document.h/.cpp`
+  - `src/ui/MainWindow.h/.cpp`
+  - `tests/tst_templateengine.cpp`, `tests/tst_document.cpp` și `tests/tst_mainwindow.cpp`
+  - Issue-urile #1–#5 pe GitHub, create cu `gh` după ce m-am logat.
+- **Ce am verificat:**
+  - Build cu Qt 6.10.2 și g++ 15.2, fără avertismente la `-Wall -Wextra -Wpedantic`.
+  - 23 de teste automate trec (`ctest`).
+  - Am stricat intenționat `Document::isModified()` ca să returneze mereu `false`. Au căzut 7 teste. Apoi am restaurat codul, și toate testele au trecut.
+- **Ce am modificat eu (decizii):**
+  - Logica de fișiere și starea de modificări s-au mutat din interfață în Core (`Document`), ca să poată fi testate.
+  - Fișierele trebuie să fie UTF-8. Cele care nu sunt se refuză, ca să nu se piardă diacriticele.
+  - Rândurile se normalizează la `\n`, la citire și la salvare.
+  - Avertizarea pentru modificări nesalvate apare la deschiderea altui fișier și la închiderea ferestrei.
+- **Corecturi:** la prima versiune a citirii, AI-ul a folosit `QStringDecoder::Utf8`. Varianta aceasta nu raportează octeții invalizi. Am trecut la `QStringConverter::Utf8` și am verificat cu test.
+- **Ce nu am înțeles încă (de revizuit):** semnale și sloturi, `QFileDialog`, `QMessageBox` cu rulare modală (`exec()`), `QStringDecoder`, și diferența dintre octeți și text.
+- **Commit / tag:** (se completează după commit și tag `v0.1`)
