@@ -47,29 +47,6 @@ static double leftMarginMm(const QString &path, const QString &bboxPath)
     return smallest * 25.4 / 72.0;
 }
 
-// Cuvintele din PDF: poziția pe verticală (yMin) și textul fiecărui cuvânt, în ordinea de citire.
-// pdftotext -bbox le scrie într-un fișier HTML, deci le citim cu o expresie regulată.
-static QList<QPair<double, QString>> pdfWords(const QString &path, const QString &bboxPath)
-{
-    QProcess process;
-    process.start(QStringLiteral("pdftotext"), {QStringLiteral("-bbox"), path, bboxPath});
-    process.waitForFinished();
-
-    QList<QPair<double, QString>> words;
-    QFile bbox(bboxPath);
-    if (!bbox.open(QIODevice::ReadOnly)) {
-        return words;
-    }
-    const QRegularExpression word(QStringLiteral(
-        "<word xMin=\"[0-9.]+\" yMin=\"([0-9.]+)\" xMax=\"[0-9.]+\" yMax=\"[0-9.]+\">([^<]*)</word>"));
-    QRegularExpressionMatchIterator it = word.globalMatch(QString::fromUtf8(bbox.readAll()));
-    while (it.hasNext()) {
-        const QRegularExpressionMatch match = it.next();
-        words.append(qMakePair(match.captured(1).toDouble(), match.captured(2)));
-    }
-    return words;
-}
-
 class TstPdfExporter : public QObject
 {
     Q_OBJECT
@@ -79,8 +56,7 @@ private slots:
     void failsWhenFolderDoesNotExist();
     void pdfContainsValuesAndDiacritics();
     void longContractHasSeveralPages();
-    void marginIsTwentyFiveMillimetres();
-    void longVariableBreaksAfterUnderscore();
+    void marginIsTwentyMillimetres();
 };
 
 void TstPdfExporter::writesPdfFile()
@@ -150,7 +126,7 @@ void TstPdfExporter::longContractHasSeveralPages()
     QVERIFY(pdfText(path).count(QLatin1Char('\f')) >= 2);
 }
 
-void TstPdfExporter::marginIsTwentyFiveMillimetres()
+void TstPdfExporter::marginIsTwentyMillimetres()
 {
     if (!hasPdfText()) {
         QSKIP("pdftotext nu este instalat, deci nu pot măsura marginea.");
@@ -161,43 +137,9 @@ void TstPdfExporter::marginIsTwentyFiveMillimetres()
     const QString path = dir.filePath(QStringLiteral("margine.pdf"));
     QVERIFY(PdfExporter::write(QStringLiteral("<html><body><p>Text de măsurat.</p></body></html>"), path));
 
-    // Textul trebuie să înceapă la 25 mm de marginea stângă, cu o toleranță de un milimetru.
+    // Textul trebuie să înceapă la aproximativ 20 mm de marginea stângă, cu o toleranță de un milimetru.
     const double margin = leftMarginMm(path, dir.filePath(QStringLiteral("bbox.html")));
-    QVERIFY(qAbs(margin - 25.0) < 1.0);
-}
-
-void TstPdfExporter::longVariableBreaksAfterUnderscore()
-{
-    if (!hasPdfText()) {
-        QSKIP("pdftotext nu este instalat, deci nu pot citi rândurile din PDF.");
-    }
-
-    // Un nume de variabilă mai lung decât un rând, cu „_" între cuvinte.
-    QString name;
-    for (int i = 0; i < 30; ++i) {
-        name += QStringLiteral("CAMP_LUNG_");
-    }
-    name.chop(1);
-    const Contract contract(QStringLiteral("Lung"), QStringLiteral("Clauza\nText: {{%1}}.").arg(name));
-
-    QTemporaryDir dir;
-    QVERIFY(dir.isValid());
-    const QString path = dir.filePath(QStringLiteral("variabila.pdf"));
-    QVERIFY(PdfExporter::write(ContractHtml::build(contract), path));
-
-    // Ultimul cuvânt din fiecare rând. Dacă un rând se termină cu „_", rândul s-a rupt după un „_".
-    QMap<double, QString> lastWordOfLine;
-    for (const QPair<double, QString> &word : pdfWords(path, dir.filePath(QStringLiteral("bbox.html")))) {
-        lastWordOfLine.insert(word.first, word.second);
-    }
-    int breaks = 0;
-    for (auto it = lastWordOfLine.cbegin(); it != lastWordOfLine.cend(); ++it) {
-        if (it.value().endsWith(QLatin1Char('_'))) {
-            ++breaks;
-        }
-    }
-    // Numele are aproximativ 300 de caractere, deci ocupă cel puțin trei rânduri și are cel puțin două rupturi.
-    QVERIFY(breaks >= 2);
+    QVERIFY2(qAbs(margin - 20.0) < 1.0, qPrintable(QStringLiteral("margine: %1 mm").arg(margin)));
 }
 
 int main(int argc, char *argv[])

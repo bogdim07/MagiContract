@@ -27,9 +27,10 @@ bool PdfExporter::write(const QString &html, const QString &path)
     printer.setOutputFormat(QPrinter::PdfFormat);
     printer.setOutputFileName(path);
     printer.setPageSize(QPageSize(QPageSize::A4));
-    // QTextDocument::print() adaugă singur o margine internă de aproximativ 2 cm pe fiecare parte.
-    // Marginea din QPrinter se adaugă la ea, deci 5 mm aici dau 25 mm în total pe fiecare parte.
-    printer.setPageMargins(QMarginsF(5, 5, 5, 5), QPageLayout::Millimeter);
+    // Pagina întreagă, fără marginile de hardware ale imprimantei, și marginea de 0 în QPrinter.
+    // QTextDocument::print() adaugă singur o margine de aproximativ 20 mm pe fiecare parte.
+    printer.setFullPage(true);
+    printer.setPageMargins(QMarginsF(0, 0, 0, 0), QPageLayout::Millimeter);
     document.print(&printer);
 
     // QPrinter nu spune dacă a reușit. Un fișier gol înseamnă că scrierea a eșuat.
