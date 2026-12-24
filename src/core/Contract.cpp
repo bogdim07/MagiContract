@@ -1,10 +1,12 @@
 #include "Contract.h"
 
 #include "TemplateEngine.h"
+#include "Timestamp.h"
 
 Contract::Contract(const QString &title, const QString &body)
     : contractTitle(title)
     , contractBody(body)
+    , contractCreatedAt(currentTimestamp())
 {
 }
 
@@ -21,6 +23,16 @@ QString Contract::body() const
 void Contract::setBody(const QString &newBody)
 {
     contractBody = newBody;
+}
+
+QString Contract::createdAt() const
+{
+    return contractCreatedAt;
+}
+
+void Contract::setCreatedAt(const QString &timestamp)
+{
+    contractCreatedAt = timestamp;
 }
 
 QMap<QString, QString> Contract::values() const

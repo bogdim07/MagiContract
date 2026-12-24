@@ -26,7 +26,7 @@ Aplicația este împărțită în trei straturi. Fiecare strat are o singură re
 
 - **UI**: afișează lucrurile și preia acțiunile utilizatorului (click, tastare, schimbarea selecției). Nu conține reguli despre contracte. Nu știe cum se parsează o variabilă și nu știe cum arată tabelele din baza de date. Dialogurile de fișiere, mesajele de eroare, panourile și formularul sunt în UI.
 - **Core**: conține regulile aplicației. Citește fișierele text (UTF-8), citește biblioteca de clauze, ține șablonul, contractele și clienții, parsează variabilele și înlocuiește valorile. Nu depinde de nicio fereastră (`QWidget`, `QMainWindow`, `QDialog`). Astfel poate fi testat fără să pornească interfața.
-- **Storage**: citește și scrie în SQLite, în fișierul `.db` al șablonului deschis. Nu știe ce înseamnă o variabilă. Doar păstrează și returnează date. Stratul apare din Faza 4. Până atunci, șablonul există doar în memorie.
+- **Storage**: citește și scrie în SQLite, în fișierul `.db` al șablonului deschis. Nu știe ce înseamnă o variabilă. Doar păstrează și returnează date. Din Faza 4 are trei clase: `DatabaseManager` (fișierul `.db`), `BackupManager` (copiile de siguranță) și `RecentFiles` (lista fișierelor recente).
 
 ### Reguli de dependență
 
@@ -49,6 +49,9 @@ Numele claselor din cod sunt traducerea directă a termenilor din `01_cerinte.md
 | Detectarea variabilelor | `TemplateEngine`           | Găsește variabilele `{{...}}` dintr-un text și le înlocuiește cu valori          | 1, 2     |
 | Formular              | `VariablesForm`              | Câte un câmp per variabilă; emite `valuesChanged` când utilizatorul scrie        | 2        |
 | Fișier text           | `TextFile`                   | Citirea și scrierea fișierelor `.txt`, în UTF-8                                  | 1        |
+| Fișier de șablon      | `DatabaseManager`            | Fișierul `.db`: deschidere, salvare și încărcare a șablonului, într-o tranzacție | 4        |
+| Backup                | `BackupManager`              | Copiile de siguranță ale fișierelor `.db`: backup, restaurare și ștergere        | 4        |
+| Fișiere recente       | `RecentFiles`                | Lista ultimelor cinci fișiere deschise, în setările aplicației                   | 4        |
 | Tip de contract       | `ContractType`               | Model gata făcut din bibliotecă. Intră după MVP, vezi `01_cerinte.md`            | după MVP |
 
 ## 3. Structura de foldere
@@ -58,7 +61,8 @@ Proiect PCLP/
 ├── docs/                 documentația (cerințe, arhitectură, baza de date, jurnal AI)
 ├── src/
 │   ├── core/             logica aplicației, fără ferestre: TextFile, ClauseLibrary,
-│   │                     TemplateEngine, Template, Contract, SavedClient
+│   │                     TemplateEngine, Template, Contract, SavedClient,
+│   │                     DatabaseManager, BackupManager, RecentFiles, Timestamp
 │   ├── ui/               interfața Qt: MainWindow, VariablesForm
 │   └── main.cpp          punctul de intrare al aplicației
 ├── tests/                teste automate (Qt Test), câte un fișier tst_*.cpp per clasă
@@ -71,6 +75,11 @@ Proiect PCLP/
 Fișierele de cod din `src/core/` și `src/ui/` sunt perechi `.h` (declarații) și `.cpp` (implementare). Numele fișierului este numele clasei: `Template.h` și `Template.cpp`. Excepție fac `Clause`, care este o structură simplă fără `.cpp`.
 
 Fișierele `.db` ale șabloanelor nu se află în folderul proiectului. Utilizatorul alege locul fiecărui fișier când creează un șablon nou (Faza 4). Git ignoră toate fișierele `.db`.
+
+Aplicația are și un folder de date, separat de fișierele utilizatorului. Pe Linux este `~/.local/share/MagicContract`, și conține:
+
+- `settings.ini`: setările aplicației, inclusiv lista fișierelor recente.
+- `backup/<cod>/`: câte un folder per fișier de șablon. `<cod>` sunt primele 16 caractere hexazecimale din SHA-256 al căii fișierului. Folderul conține `original.txt`, cu calea originală, și versiunile, numite de exemplu `20261224-153005-123.db` (data, ora și milisecundele).
 
 ## 4. Convenția pentru variabile
 
@@ -183,8 +192,16 @@ Storage (.db-ul șablonului): șablonul, contractele, textul lor și valorile
 - **Contractul are text propriu**, copiat din șablon la creare. Modificările ulterioare ale șablonului nu-l ating, iar editarea contractului nu schimbă șablonul.
 - **Clientul completează doar câmpurile cu valoare nevidă.** Motivul: un câmp gol în client nu șterge ce a scris deja utilizatorul.
 - **Numele clientului salvat** este prima valoare nevidă dintre variabilele care încep cu `NUME_`, în ordinea din contract. Motivul: șabloanele de arendare folosesc `NUME_ARENDATOR`, nu `NUME_CLIENT`.
-- **Șablonul ține minte dacă s-a schimbat ceva** (`isModified()`). Până în Faza 4, închiderea ferestrei cere confirmare, cu „Închide" sau „Anulează". Motivul: nu există încă unde să salvezi șablonul.
+- **Șablonul ține minte dacă s-a schimbat ceva** (`isModified()`). Închiderea ferestrei și deschiderea altui șablon cer confirmare dacă există modificări nesalvate: „Salvează", „Nu salva" sau „Anulează". Motivul: nu pierzi nimic din greșeală.
 - **Biblioteca se citește din `templates/`**, folderul dat aplicației la pornire. În dezvoltare, calea vine de la CMake.
 - **Un fișier `.db` per șablon** (Faza 4). Motivul: fiecare șablon și contractele lui formează un pachet independent. Ștergerea sau copierea unui șablon înseamnă operația pe un singur fișier.
+- **Salvarea rescrie tot șablonul, într-o singură tranzacție** (Faza 4). Motivul: varianta simplă și sigură. Dacă o scriere eșuează, tranzacția se anulează și fișierul rămâne cum era.
+- **Valorile merg în SQL prin parametri legați** (`bindValue`), nu sunt lipite în text. Motivul: ghilimelele din text, de exemplu apostroful din „domnul", nu strică interogarea, iar injecția SQL nu este posibilă.
+- **Backup automat la fiecare salvare reușită**, cu cinci versiuni per fișier (Faza 4). Motivul: plasa de siguranță pentru greșeli, de exemplu ștergerea unui fișier.
+- **Backup-urile stau în folderul de date**, nu lângă fișierele utilizatorului. Motivul: folderul de lucru rămâne curat, iar backup-urile nu depind de el.
+- **Restaurarea nu suprascrie niciun fișier.** Dacă locul inițial e ocupat, aplicația cere alt nume. Motivul: o restaurare nu poate șterge un fișier existent.
+- **Salvarea peste un fișier existent face întâi backup.** Dacă backup-ul eșuează, salvarea se oprește. „Șablon nou" refuză un nume de fișier care există deja.
+- **Save după ce fișierul a fost șters din afara aplicației îl creează din nou.** Motivul: Save nu scrie într-un fișier care nu mai există și nu raportează un succes care nu s-a întâmplat.
+- **Ștergerea backup-ului este definitivă.** Cere confirmare, șterge toate versiunile fișierului și nu atinge fișierul original. Opțiunea a fost cerută explicit, dar fișierul de lucru nu se șterge niciodată din meniul de backup.
 - **Storage în `src/core/`**, nu într-un folder separat. Motivul: structura de foldere din Faza 0 are doar `core` și `ui`. Dacă stratul Storage crește mult, îl mutăm ulterior.
 - **Cod în engleză, documentație în română.** Motivul: numele de clase și funcții din Qt și din documentația C++ sunt în engleză, deci codul rămâne consecvent cu ele.

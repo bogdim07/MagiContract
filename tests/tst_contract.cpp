@@ -26,6 +26,7 @@ private slots:
     void applyClientFillsOnlyContractVariables();
     void applyClientKeepsValueWhenClientFieldIsEmpty();
     void applyClientWithBadIndexFails();
+    void newContractGetsCreationTime();
 };
 
 void TstContract::createdContractCopiesTemplateText()
@@ -125,6 +126,17 @@ void TstContract::applyClientWithBadIndexFails()
 
     QVERIFY(!tpl.applyClient(0, 0));  // nu există niciun client
     QVERIFY(!tpl.applyClient(1, 0));  // nu există contractul 1
+}
+
+void TstContract::newContractGetsCreationTime()
+{
+    Contract contract(QStringLiteral("C"), QStringLiteral("text"));
+
+    // Formatul AAAA-LL-ZZ HH:MM:SS are 19 caractere.
+    QCOMPARE(contract.createdAt().size(), qsizetype(19));
+
+    contract.setCreatedAt(QStringLiteral("2020-01-02 03:04:05"));
+    QCOMPARE(contract.createdAt(), QStringLiteral("2020-01-02 03:04:05"));
 }
 
 QTEST_APPLESS_MAIN(TstContract)

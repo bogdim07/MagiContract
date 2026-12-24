@@ -14,6 +14,14 @@
 class Template
 {
 public:
+    Template();
+
+    // Numele șablonului (numele fișierului, fără .db) și data creării.
+    QString name() const;
+    void setName(const QString &newName);
+    QString createdAt() const;
+    void setCreatedAt(const QString &timestamp);
+
     // Clauzele
     const QList<Clause> &clauses() const;
     void addClause(const Clause &clause);            // copie, la sfârșitul listei
@@ -27,6 +35,7 @@ public:
 
     // Contractele
     int createContract(const QString &title);        // copie a textului; întoarce indexul
+    void addContract(const Contract &contract);      // așa cum e, de exemplu la încărcare
     const QList<Contract> &contracts() const;
     bool setContractBody(int index, const QString &body);
     bool setContractValue(int index, const QString &name, const QString &value);
@@ -36,10 +45,13 @@ public:
     const QList<SavedClient> &clients() const;
     bool applyClient(int contractIndex, int clientIndex);
 
-    // true dacă s-a schimbat ceva de la crearea șablonului. Fișierul .db (Faza 4) va reseta asta.
+    // Starea de modificări: true dacă s-a schimbat ceva de la ultima salvare sau încărcare.
     bool isModified() const;
+    void markSaved();
 
 private:
+    QString templateName;
+    QString templateCreatedAt;
     QList<Clause> clauseList;
     QList<Contract> contractList;
     QList<SavedClient> clientList;

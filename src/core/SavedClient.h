@@ -13,9 +13,14 @@ public:
     QString name() const;
     QMap<QString, QString> values() const;
 
+    // Data salvării clientului, în formatul din baza de date.
+    QString createdAt() const;
+    void setCreatedAt(const QString &timestamp);
+
 private:
     QString clientName;
     QMap<QString, QString> clientValues;
+    QString clientCreatedAt;
 };
 
 #endif // SAVEDCLIENT_H

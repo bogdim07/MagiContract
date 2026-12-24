@@ -8,7 +8,10 @@
 
 #include <QAction>
 #include <QCloseEvent>
+#include <QDialog>
+#include <QDir>
 #include <QDockWidget>
+#include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QHBoxLayout>
@@ -24,81 +27,115 @@
 #include <QTabWidget>
 #include <QVBoxLayout>
 
-MainWindow::MainWindow(const QString &libraryPath, QWidget *parent)
-    : QMainWindow(parent)
-{
-    setWindowTitle("MagicContract");
-    resize(1200, 700);
+#include <utility>
 
+namespace {
+
+// Folderul de date există înainte să deschidem setările din el.
+QString ensureFolder(const QString &path)
+{
+    QDir().mkpath(path);
+    return path;
+}
+
+// Dialog pentru fișierele .db. Sufixul .db se adaugă singur dacă utilizatorul nu îl scrie.
+// Întoarce calea aleasă, sau un șir gol dacă utilizatorul a renunțat.
+QString askDatabasePath(QWidget *parent, const QString &title, const QString &suggestedName,
+                        QFileDialog::AcceptMode mode)
+{
+    QFileDialog dialog(parent, title);
+    dialog.setAcceptMode(mode);
+    dialog.setNameFilter(QStringLiteral("Șabloane (*.db)"));
+    dialog.setDefaultSuffix(QStringLiteral("db"));
+    if (mode == QFileDialog::AcceptOpen) {
+        dialog.setFileMode(QFileDialog::ExistingFile);
+    } else if (!suggestedName.isEmpty()) {
+        dialog.selectFile(suggestedName + QStringLiteral(".db"));
+    }
+    if (dialog.exec() != QDialog::Accepted) {
+        return QString();
+    }
+    const QStringList files = dialog.selectedFiles();
+    return files.isEmpty() ? QString() : files.first();
+}
+
+} // namespace
+
+MainWindow::MainWindow(const QString &libraryPath, const QString &dataPath, QWidget *parent)
+    : QMainWindow(parent)
+    , settings(ensureFolder(dataPath) + QStringLiteral("/settings.ini"), QSettings::IniFormat)
+    , recent(&settings)
+    , backups(QDir(dataPath).filePath(QStringLiteral("backup")))
+{
     library = ClauseLibrary::load(libraryPath);
 
     // Stânga: biblioteca, clauzele șablonului și contractele.
     libraryList = new QListWidget;
-    libraryList->setObjectName("libraryList");
-    addClauseButton = new QPushButton("Adaugă în șablon");
-    addClauseButton->setObjectName("addClauseButton");
+    libraryList->setObjectName(QStringLiteral("libraryList"));
+    addClauseButton = new QPushButton(QStringLiteral("Adaugă în șablon"));
+    addClauseButton->setObjectName(QStringLiteral("addClauseButton"));
 
     clauseList = new QListWidget;
-    clauseList->setObjectName("clauseList");
-    removeClauseButton = new QPushButton("Șterge");
-    removeClauseButton->setObjectName("removeClauseButton");
-    moveUpButton = new QPushButton("Mută sus");
-    moveUpButton->setObjectName("moveUpButton");
-    moveDownButton = new QPushButton("Mută jos");
-    moveDownButton->setObjectName("moveDownButton");
+    clauseList->setObjectName(QStringLiteral("clauseList"));
+    removeClauseButton = new QPushButton(QStringLiteral("Șterge"));
+    removeClauseButton->setObjectName(QStringLiteral("removeClauseButton"));
+    moveUpButton = new QPushButton(QStringLiteral("Mută sus"));
+    moveUpButton->setObjectName(QStringLiteral("moveUpButton"));
+    moveDownButton = new QPushButton(QStringLiteral("Mută jos"));
+    moveDownButton->setObjectName(QStringLiteral("moveDownButton"));
 
     contractList = new QListWidget;
-    contractList->setObjectName("contractList");
-    newContractButton = new QPushButton("Contract nou");
-    newContractButton->setObjectName("newContractButton");
+    contractList->setObjectName(QStringLiteral("contractList"));
+    newContractButton = new QPushButton(QStringLiteral("Contract nou"));
+    newContractButton->setObjectName(QStringLiteral("newContractButton"));
 
     QVBoxLayout *leftLayout = new QVBoxLayout;
-    leftLayout->addWidget(new QLabel("Biblioteca de clauze"));
+    leftLayout->addWidget(new QLabel(QStringLiteral("Biblioteca de clauze")));
     leftLayout->addWidget(libraryList);
     leftLayout->addWidget(addClauseButton);
-    leftLayout->addWidget(new QLabel("Clauzele șablonului"));
+    leftLayout->addWidget(new QLabel(QStringLiteral("Clauzele șablonului")));
     leftLayout->addWidget(clauseList);
     QHBoxLayout *clauseButtons = new QHBoxLayout;
     clauseButtons->addWidget(removeClauseButton);
     clauseButtons->addWidget(moveUpButton);
     clauseButtons->addWidget(moveDownButton);
     leftLayout->addLayout(clauseButtons);
-    leftLayout->addWidget(new QLabel("Contracte"));
+    leftLayout->addWidget(new QLabel(QStringLiteral("Contracte")));
     leftLayout->addWidget(contractList);
     leftLayout->addWidget(newContractButton);
 
     QWidget *leftContent = new QWidget;
     leftContent->setLayout(leftLayout);
-    QDockWidget *leftDock = new QDockWidget("Șablon și clauze", this);
-    leftDock->setObjectName("leftDock");
+    QDockWidget *leftDock = new QDockWidget(QStringLiteral("Șablon și clauze"), this);
+    leftDock->setObjectName(QStringLiteral("leftDock"));
     leftDock->setWidget(leftContent);
     addDockWidget(Qt::LeftDockWidgetArea, leftDock);
 
     // Centru: editorul și preview-ul, în două taburi.
     editor = new QPlainTextEdit;
-    editor->setObjectName("editor");
+    editor->setObjectName(QStringLiteral("editor"));
     preview = new QPlainTextEdit;
-    preview->setObjectName("preview");
+    preview->setObjectName(QStringLiteral("preview"));
     preview->setReadOnly(true);
     tabs = new QTabWidget;
-    tabs->setObjectName("tabs");
-    tabs->addTab(editor, "Editor");
-    tabs->addTab(preview, "Preview");
+    tabs->setObjectName(QStringLiteral("tabs"));
+    tabs->addTab(editor, QStringLiteral("Editor"));
+    tabs->addTab(preview, QStringLiteral("Preview"));
     setCentralWidget(tabs);
 
     // Dreapta: formularul contractului și clienții salvați.
     form = new VariablesForm;
-    form->setObjectName("form");
+    form->setObjectName(QStringLiteral("form"));
     clientList = new QListWidget;
-    clientList->setObjectName("clientList");
-    saveClientButton = new QPushButton("Salvează client");
-    saveClientButton->setObjectName("saveClientButton");
-    fillFormButton = new QPushButton("Completează formularul");
-    fillFormButton->setObjectName("fillFormButton");
+    clientList->setObjectName(QStringLiteral("clientList"));
+    saveClientButton = new QPushButton(QStringLiteral("Salvează client"));
+    saveClientButton->setObjectName(QStringLiteral("saveClientButton"));
+    fillFormButton = new QPushButton(QStringLiteral("Completează formularul"));
+    fillFormButton->setObjectName(QStringLiteral("fillFormButton"));
 
     QVBoxLayout *rightLayout = new QVBoxLayout;
     rightLayout->addWidget(form);
-    rightLayout->addWidget(new QLabel("Clienți salvați"));
+    rightLayout->addWidget(new QLabel(QStringLiteral("Clienți salvați")));
     rightLayout->addWidget(clientList);
     rightLayout->addWidget(saveClientButton);
     rightLayout->addWidget(fillFormButton);
@@ -106,8 +143,8 @@ MainWindow::MainWindow(const QString &libraryPath, QWidget *parent)
 
     QWidget *rightContent = new QWidget;
     rightContent->setLayout(rightLayout);
-    QDockWidget *rightDock = new QDockWidget("Formular și clienți", this);
-    rightDock->setObjectName("rightDock");
+    QDockWidget *rightDock = new QDockWidget(QStringLiteral("Formular și clienți"), this);
+    rightDock->setObjectName(QStringLiteral("rightDock"));
     rightDock->setWidget(rightContent);
     addDockWidget(Qt::RightDockWidgetArea, rightDock);
 
@@ -138,16 +175,408 @@ MainWindow::MainWindow(const QString &libraryPath, QWidget *parent)
 
 void MainWindow::createMenus()
 {
-    QMenu *fileMenu = menuBar()->addMenu("&File");
+    QMenu *fileMenu = menuBar()->addMenu(QStringLiteral("&File"));
 
-    QAction *openAction = fileMenu->addAction("&Open...");
+    QAction *newAction = fileMenu->addAction(QStringLiteral("&New..."));
+    newAction->setObjectName(QStringLiteral("newAction"));
+    newAction->setShortcut(QKeySequence::New);
+    connect(newAction, &QAction::triggered, this, &MainWindow::newFile);
+
+    QAction *openAction = fileMenu->addAction(QStringLiteral("&Open..."));
+    openAction->setObjectName(QStringLiteral("openAction"));
     openAction->setShortcut(QKeySequence::Open);
     connect(openAction, &QAction::triggered, this, &MainWindow::openFile);
 
-    saveAction = fileMenu->addAction("&Save...");
-    saveAction->setObjectName("saveAction");
+    // Recente, iar în ele submenul backup: fișierele șterse care au backup.
+    recentMenu = fileMenu->addMenu(QStringLiteral("Open &recent"));
+    recentMenu->setObjectName(QStringLiteral("recentMenu"));
+    connect(recentMenu, &QMenu::aboutToShow, this, &MainWindow::refreshRecentMenu);
+
+    backupMenu = new QMenu(QStringLiteral("backup"), recentMenu);
+    backupMenu->setObjectName(QStringLiteral("backupMenu"));
+    deleteMenu = new QMenu(QStringLiteral("Șterge backup"), backupMenu);
+    deleteMenu->setObjectName(QStringLiteral("deleteMenu"));
+
+    fileMenu->addSeparator();
+
+    QAction *saveAction = fileMenu->addAction(QStringLiteral("&Save"));
+    saveAction->setObjectName(QStringLiteral("saveAction"));
     saveAction->setShortcut(QKeySequence::Save);
-    connect(saveAction, &QAction::triggered, this, &MainWindow::saveFileAs);
+    connect(saveAction, &QAction::triggered, this, &MainWindow::saveFile);
+
+    QAction *saveAsAction = fileMenu->addAction(QStringLiteral("Save &As..."));
+    saveAsAction->setObjectName(QStringLiteral("saveAsAction"));
+    saveAsAction->setShortcut(QKeySequence::SaveAs);
+    connect(saveAsAction, &QAction::triggered, this, &MainWindow::saveFileAs);
+
+    fileMenu->addSeparator();
+
+    QAction *importAction = fileMenu->addAction(QStringLiteral("&Import clause (.txt)..."));
+    importAction->setObjectName(QStringLiteral("importAction"));
+    connect(importAction, &QAction::triggered, this, &MainWindow::importClause);
+
+    exportAction = fileMenu->addAction(QStringLiteral("&Export selection (.txt)..."));
+    exportAction->setObjectName(QStringLiteral("exportAction"));
+    connect(exportAction, &QAction::triggered, this, &MainWindow::exportSelection);
+
+    refreshRecentMenu();
+}
+
+void MainWindow::refreshRecentMenu()
+{
+    recentMenu->clear();
+
+    const QStringList paths = recent.paths();
+    if (paths.isEmpty()) {
+        QAction *none = recentMenu->addAction(QStringLiteral("Niciun fișier recent"));
+        none->setEnabled(false);
+    }
+    for (const QString &path : paths) {
+        QAction *action = recentMenu->addAction(QDir::toNativeSeparators(path));
+        connect(action, &QAction::triggered, this, [this, path]() { openTemplateAt(path); });
+    }
+
+    recentMenu->addSeparator();
+    refreshBackupMenu();
+    recentMenu->addMenu(backupMenu);
+}
+
+void MainWindow::refreshBackupMenu()
+{
+    // Restaurare: cele mai recente cinci fișiere șterse care au backup.
+    backupMenu->clear();
+    const QList<BackupEntry> deleted = backups.deletedEntries(5);
+    if (deleted.isEmpty()) {
+        QAction *none = backupMenu->addAction(QStringLiteral("Niciun fișier șters"));
+        none->setEnabled(false);
+    }
+    for (const BackupEntry &entry : deleted) {
+        QAction *action = backupMenu->addAction(QStringLiteral("Restaurează %1").arg(describe(entry)));
+        connect(action, &QAction::triggered, this, [this, entry]() { restoreBackup(entry); });
+    }
+
+    // Ștergere: toate fișierele cu backup, ca să poți șterge definitiv orice.
+    backupMenu->addSeparator();
+    deleteMenu->clear();
+    const QList<BackupEntry> all = backups.entries();
+    if (all.isEmpty()) {
+        QAction *none = deleteMenu->addAction(QStringLiteral("Niciun backup"));
+        none->setEnabled(false);
+    }
+    for (const BackupEntry &entry : all) {
+        QAction *action = deleteMenu->addAction(describe(entry));
+        connect(action, &QAction::triggered, this, [this, entry]() { deleteBackup(entry); });
+    }
+    backupMenu->addMenu(deleteMenu);
+}
+
+QString MainWindow::describe(const BackupEntry &entry) const
+{
+    const QString name = QFileInfo(entry.originalPath).completeBaseName();
+    const QString date = entry.lastBackup.toString(QStringLiteral("dd.MM.yyyy HH:mm"));
+    const QString state = entry.originalExists ? QStringLiteral("există") : QStringLiteral("șters");
+    return QStringLiteral("%1, ultimul backup %2 (%3)").arg(name, date, state);
+}
+
+void MainWindow::restoreBackup(const BackupEntry &entry)
+{
+    QString target = entry.originalPath;
+    if (QFileInfo::exists(target)) {
+        // Locul inițial e ocupat: utilizatorul alege altul. Nu suprascriem nimic.
+        target = askDatabasePath(this, QStringLiteral("Restaurează backup-ul în"),
+                                 QFileInfo(target).completeBaseName(), QFileDialog::AcceptSave);
+        if (target.isEmpty()) {
+            return;
+        }
+        if (QFileInfo::exists(target)) {
+            showError(QStringLiteral("Există deja un fișier cu acest nume. Alege alt nume."));
+            return;
+        }
+    }
+    restoreBackupTo(entry, target);
+}
+
+bool MainWindow::restoreBackupTo(const BackupEntry &entry, const QString &target)
+{
+    if (!confirmDiscardChanges()) {
+        return false;
+    }
+    if (!backups.restore(entry, target)) {
+        showError(QStringLiteral("Nu am putut restaura backup-ul în:\n%1").arg(target));
+        return false;
+    }
+    return openTemplateNow(target);
+}
+
+void MainWindow::deleteBackup(const BackupEntry &entry)
+{
+    // Ștergerea e definitivă. Confirmăm înainte, fiindcă nu se mai poate anula.
+    const QString name = QFileInfo(entry.originalPath).completeBaseName();
+    QMessageBox box(this);
+    box.setIcon(QMessageBox::Warning);
+    box.setWindowTitle(QStringLiteral("Șterge backup"));
+    box.setText(QStringLiteral("Ștergi definitiv toate versiunile de backup ale fișierului „%1”?\n\n"
+                               "Fișierul original nu se șterge, dar backup-ul nu se mai poate recupera.")
+                    .arg(name));
+    box.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
+    box.setDefaultButton(QMessageBox::No);
+    box.button(QMessageBox::Yes)->setText(QStringLiteral("Șterge definitiv"));
+    box.button(QMessageBox::No)->setText(QStringLiteral("Anulează"));
+    if (static_cast<QMessageBox::StandardButton>(box.exec()) != QMessageBox::Yes) {
+        return;
+    }
+
+    if (!backups.removeEntry(entry)) {
+        showError(QStringLiteral("Nu am putut șterge backup-ul pentru „%1”.").arg(name));
+    }
+}
+
+bool MainWindow::openTemplateAt(const QString &path)
+{
+    if (!confirmDiscardChanges()) {
+        return false;
+    }
+    return openTemplateNow(path);
+}
+
+bool MainWindow::openTemplateNow(const QString &path)
+{
+    // Deschidem și încărcăm întâi în obiecte noi. Starea curentă rămâne intactă dacă ceva pică.
+    DatabaseManager opened;
+    Template loaded;
+    if (!opened.open(path) || !opened.loadTemplate(&loaded)) {
+        showError(QStringLiteral("Nu am putut deschide șablonul:\n%1\n\n%2").arg(path, opened.lastError()));
+        return false;
+    }
+
+    db = std::move(opened);
+    tpl = loaded;
+    currentPath = path;
+    recent.add(path);
+    refreshAfterTemplateChange();
+    return true;
+}
+
+bool MainWindow::newTemplateAt(const QString &path)
+{
+    if (!confirmDiscardChanges()) {
+        return false;
+    }
+    if (QFileInfo::exists(path)) {
+        showError(QStringLiteral("Există deja un fișier cu acest nume. Alege alt nume."));
+        return false;
+    }
+
+    Template fresh;
+    fresh.setName(QFileInfo(path).completeBaseName());
+    DatabaseManager created;
+    if (!created.open(path) || !created.saveTemplate(fresh)) {
+        const QString message = created.lastError();
+        created.close();
+        QFile::remove(path); // fișierul a fost creat abia acum, deci îl putem șterge
+        showError(QStringLiteral("Nu am putut crea șablonul:\n%1\n\n%2").arg(path, message));
+        return false;
+    }
+
+    db = std::move(created);
+    tpl = fresh;
+    tpl.markSaved();
+    currentPath = path;
+    makeBackup(path);
+    recent.add(path);
+    refreshAfterTemplateChange();
+    return true;
+}
+
+bool MainWindow::saveTo(const QString &path)
+{
+    // Fișierul deschis există încă: îl rescriem prin conexiunea deschisă. Dacă a fost șters din
+    // afara aplicației, conexiunea ar scrie într-un fișier fără nume, deci îl creăm din nou.
+    if (path == currentPath && QFileInfo::exists(path)) {
+        if (!db.saveTemplate(tpl)) {
+            showError(QStringLiteral("Nu am putut salva șablonul:\n%1\n\n%2").arg(path, db.lastError()));
+            return false;
+        }
+        tpl.markSaved();
+        makeBackup(path);
+        recent.add(path);
+        updateTitle();
+        return true;
+    }
+
+    // Destinație nouă, sau fișierul deschis, dacă lipsește de pe disc. Dacă fișierul există deja,
+    // conținutul lui intră întâi în backup.
+    if (QFileInfo::exists(path) && !backups.backup(path)) {
+        showError(QStringLiteral("Nu am putut face backup fișierului existent. Salvarea a fost oprită."));
+        return false;
+    }
+
+    Template target = tpl;
+    target.setName(QFileInfo(path).completeBaseName());
+    DatabaseManager written;
+    if (!written.open(path) || !written.saveTemplate(target)) {
+        showError(QStringLiteral("Nu am putut salva șablonul:\n%1\n\n%2").arg(path, written.lastError()));
+        return false;
+    }
+
+    db = std::move(written);
+    target.markSaved();
+    tpl = target;
+    currentPath = path;
+    makeBackup(path);
+    recent.add(path);
+    updateTitle();
+    return true;
+}
+
+bool MainWindow::saveCurrent()
+{
+    return currentPath.isEmpty() ? chooseAndSave() : saveTo(currentPath);
+}
+
+bool MainWindow::chooseAndSave()
+{
+    const QString suggested = tpl.name().isEmpty() ? QStringLiteral("Șablon nou") : tpl.name();
+    const QString path = askDatabasePath(this, QStringLiteral("Salvează șablonul"), suggested,
+                                         QFileDialog::AcceptSave);
+    return !path.isEmpty() && saveTo(path);
+}
+
+void MainWindow::makeBackup(const QString &path)
+{
+    if (!backups.backup(path)) {
+        showError(QStringLiteral("Șablonul a fost salvat, dar nu am putut face backup-ul automat."));
+    }
+}
+
+void MainWindow::refreshAfterTemplateChange()
+{
+    rebuildLists();
+    refreshClients();
+    selectElement(Selection::None, -1); // afișează și titlul
+}
+
+void MainWindow::updateTitle()
+{
+    QString title = QStringLiteral("MagicContract");
+    if (!tpl.name().isEmpty()) {
+        title += QStringLiteral(" - ") + tpl.name();
+    }
+    if (tpl.isModified()) {
+        title += QStringLiteral(" *");
+    }
+    setWindowTitle(title);
+}
+
+void MainWindow::newFile()
+{
+    const QString path = askDatabasePath(this, QStringLiteral("Șablon nou"), QStringLiteral("Șablon nou"),
+                                         QFileDialog::AcceptSave);
+    if (!path.isEmpty()) {
+        newTemplateAt(path);
+    }
+}
+
+void MainWindow::openFile()
+{
+    const QString path = askDatabasePath(this, QStringLiteral("Deschide șablonul"), QString(),
+                                         QFileDialog::AcceptOpen);
+    if (!path.isEmpty()) {
+        openTemplateAt(path);
+    }
+}
+
+void MainWindow::saveFile()
+{
+    saveCurrent();
+}
+
+void MainWindow::saveFileAs()
+{
+    chooseAndSave();
+}
+
+void MainWindow::importClause()
+{
+    const QString path = QFileDialog::getOpenFileName(this, QStringLiteral("Importă clauză din fișier text"),
+                                                      QString(), QStringLiteral("Fișiere text (*.txt)"));
+    if (!path.isEmpty()) {
+        addClauseFromFile(path);
+    }
+}
+
+void MainWindow::exportSelection()
+{
+    QString title;
+    QString body;
+    if (!selectedElement(&title, &body)) {
+        return;
+    }
+    const QString path = QFileDialog::getSaveFileName(this, QStringLiteral("Exportă în fișier text"),
+                                                      title + QStringLiteral(".txt"),
+                                                      QStringLiteral("Fișiere text (*.txt)"));
+    if (!path.isEmpty()) {
+        saveSelectedTo(path);
+    }
+}
+
+bool MainWindow::confirmDiscardChanges()
+{
+    if (!tpl.isModified()) {
+        return true; // nu avem ce pierde
+    }
+
+    QMessageBox box(this);
+    box.setIcon(QMessageBox::Warning);
+    box.setWindowTitle(QStringLiteral("Modificări nesalvate"));
+    box.setText(QStringLiteral("Șablonul are modificări care nu sunt salvate. Vrei să le salvezi?"));
+    box.setStandardButtons(QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
+    box.setDefaultButton(QMessageBox::Save);
+    box.button(QMessageBox::Save)->setText(QStringLiteral("Salvează"));
+    box.button(QMessageBox::Discard)->setText(QStringLiteral("Nu salva"));
+    box.button(QMessageBox::Cancel)->setText(QStringLiteral("Anulează"));
+
+    switch (static_cast<QMessageBox::StandardButton>(box.exec())) {
+    case QMessageBox::Save:
+        return saveCurrent(); // continuăm doar dacă salvarea a reușit
+    case QMessageBox::Discard:
+        return true;
+    default:
+        return false; // Anulează: rămânem în șablonul curent
+    }
+}
+
+void MainWindow::closeEvent(QCloseEvent *event)
+{
+    if (confirmDiscardChanges()) {
+        event->accept();
+    } else {
+        event->ignore();
+    }
+}
+
+void MainWindow::showError(const QString &message)
+{
+    QMessageBox::warning(this, QStringLiteral("Eroare"), message);
+}
+
+void MainWindow::showFileError(FileStatus status, const QString &path)
+{
+    QString message;
+    switch (status) {
+    case FileStatus::CannotRead:
+        message = QStringLiteral("Nu am putut citi fișierul:\n%1").arg(path);
+        break;
+    case FileStatus::CannotWrite:
+        message = QStringLiteral("Nu am putut salva fișierul:\n%1").arg(path);
+        break;
+    case FileStatus::NotUtf8:
+        message = QStringLiteral("Fișierul nu este în UTF-8, deci nu îl deschid:\n%1").arg(path);
+        break;
+    case FileStatus::Ok:
+        return;
+    }
+    showError(message);
 }
 
 // Selecția: fiecare listă are cel mult o linie activă, iar editorul arată elementul selectat.
@@ -245,6 +674,7 @@ void MainWindow::showSelection()
     refreshForm();
     refreshPreview();
     refreshButtons();
+    updateTitle();
 }
 
 void MainWindow::refreshForm()
@@ -290,7 +720,7 @@ void MainWindow::refreshButtons()
     moveDownButton->setEnabled(clauseSelected && selectedIndex < lastClause);
     saveClientButton->setEnabled(contractSelected);
     fillFormButton->setEnabled(contractSelected && clientList->currentRow() >= 0);
-    saveAction->setEnabled(selection != Selection::None);
+    exportAction->setEnabled(selection != Selection::None);
 }
 
 // Editarea: textul din editor se scrie imediat în model.
@@ -315,6 +745,7 @@ void MainWindow::onEditorTextChanged()
     case Selection::LibraryClause:
         break; // nu se editează aici
     }
+    updateTitle();
 }
 
 void MainWindow::onFormValuesChanged()
@@ -328,6 +759,7 @@ void MainWindow::onFormValuesChanged()
         tpl.setContractValue(selectedIndex, it.key(), it.value());
     }
     refreshPreview();
+    updateTitle();
 }
 
 // Operațiile pe șablon.
@@ -424,17 +856,7 @@ void MainWindow::fillFormFromClient()
     refreshPreview();
 }
 
-// Fișiere: Open adaugă o clauză, Save scrie elementul selectat.
-
-void MainWindow::openFile()
-{
-    const QString path = QFileDialog::getOpenFileName(this, "Deschide fișier text", QString(),
-                                                      "Fișiere text (*.txt)");
-    if (path.isEmpty()) {
-        return; // utilizatorul a apăsat Cancel
-    }
-    addClauseFromFile(path);
-}
+// Clauze și text (.txt): importul adaugă o clauză, exportul scrie elementul selectat.
 
 bool MainWindow::addClauseFromFile(const QString &path)
 {
@@ -447,8 +869,7 @@ bool MainWindow::addClauseFromFile(const QString &path)
 
     Clause clause;
     if (!ClauseLibrary::parse(text, &clause)) {
-        QMessageBox::warning(this, "Eroare",
-                             QString("Fișierul nu are titlu pe prima linie:\n%1").arg(path));
+        showError(QStringLiteral("Fișierul nu are titlu pe prima linie:\n%1").arg(path));
         return false;
     }
 
@@ -457,23 +878,6 @@ bool MainWindow::addClauseFromFile(const QString &path)
     rebuildLists();
     selectElement(Selection::TemplateClause, static_cast<int>(tpl.clauses().size()) - 1);
     return true;
-}
-
-void MainWindow::saveFileAs()
-{
-    QString title;
-    QString body;
-    if (!selectedElement(&title, &body)) {
-        return;
-    }
-
-    const QString path = QFileDialog::getSaveFileName(this, "Salvează în fișier text",
-                                                      title + QStringLiteral(".txt"),
-                                                      "Fișiere text (*.txt)");
-    if (path.isEmpty()) {
-        return; // utilizatorul a apăsat Cancel
-    }
-    saveSelectedTo(path);
 }
 
 bool MainWindow::saveSelectedTo(const QString &path)
@@ -512,51 +916,4 @@ bool MainWindow::selectedElement(QString *title, QString *body) const
         break;
     }
     return false;
-}
-
-// Închiderea: dacă șablonul are modificări, întrebăm înainte.
-
-void MainWindow::closeEvent(QCloseEvent *event)
-{
-    if (confirmDiscardChanges()) {
-        event->accept();
-    } else {
-        event->ignore();
-    }
-}
-
-bool MainWindow::confirmDiscardChanges()
-{
-    if (!tpl.isModified()) {
-        return true; // nu avem ce pierde
-    }
-
-    QMessageBox box(this);
-    box.setIcon(QMessageBox::Warning);
-    box.setWindowTitle("Modificări nesalvate");
-    box.setText("Șablonul are modificări care nu sunt salvate. Dacă închizi acum, se pierd.");
-    box.setStandardButtons(QMessageBox::Discard | QMessageBox::Cancel);
-    box.setDefaultButton(QMessageBox::Cancel);
-    box.button(QMessageBox::Discard)->setText("Închide");
-    box.button(QMessageBox::Cancel)->setText("Anulează");
-    return static_cast<QMessageBox::StandardButton>(box.exec()) == QMessageBox::Discard;
-}
-
-void MainWindow::showFileError(FileStatus status, const QString &path)
-{
-    QString message;
-    switch (status) {
-    case FileStatus::CannotRead:
-        message = QString("Nu am putut citi fișierul:\n%1").arg(path);
-        break;
-    case FileStatus::CannotWrite:
-        message = QString("Nu am putut salva fișierul:\n%1").arg(path);
-        break;
-    case FileStatus::NotUtf8:
-        message = QString("Fișierul nu este în UTF-8, deci nu îl deschid:\n%1").arg(path);
-        break;
-    case FileStatus::Ok:
-        return;
-    }
-    QMessageBox::warning(this, "Eroare", message);
 }

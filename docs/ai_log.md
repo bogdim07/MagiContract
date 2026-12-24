@@ -113,4 +113,32 @@ Acest fișier notează, pentru fiecare fază, ce i-am cerut AI-ului, ce a genera
   - Avertizarea la închidere are butoanele „Închide" și „Anulează", fiindcă până în Faza 4 nu există salvare pentru șablon.
   - Titlul clauzei apare în textul contractului. Decizia nu era în lista inițială.
 - **Ce nu am înțeles încă (de revizuit):** `QDockWidget` și `QTabWidget`, `QSignalBlocker`, `QSignalSpy`, `enum class` și `switch` pe enum.
-- **Commit / tag:** tag `v0.3` pe commit-ul Fazei 3 (hash-ul se vede cu `git log`)
+- **Commit / tag:** tag `v0.3` pe commit-ul Fazei 3 (hash-ul se vede cu `git log`), publicat pe GitHub
+
+## Faza 4: persistență cu SQLite, recente și backup (`v0.4`, în lucru)
+
+- **Data:** 2026-12-24
+- **Ce am cerut AI-ului:** `DatabaseManager` (deschidere, salvare și încărcare a fișierului `.db` al șablonului), schema din `docs/03_baza_date.md`, meniul File cu fișierele recente, backup-ul automat cu restaurare și ștergere, și teste automate. Am confirmat schema, cele cinci decizii inițiale și politica de backup. Am cerut în plus o opțiune de ștergere definitivă a backup-ului, în meniul backup.
+- **Ce a generat AI-ul:**
+  - Core: `DatabaseManager`, `BackupManager`, `RecentFiles` și `Timestamp`. `Template`, `Contract` și `SavedClient` au primit nume, data creării, `addContract()` și `markSaved()`.
+  - UI: `MainWindow` rescris. Meniul File are New, Open, Open recent (cu submeniul backup), Save, Save As, Import clause (.txt) și Export selection (.txt). Închiderea cere Salvează, Nu salva sau Anulează. `main.cpp` dă ferestrei folderul de date.
+  - Teste: `tst_databasemanager` (10 funcții), `tst_backupmanager` (9), `tst_recentfiles` (4) și `tst_mainwindow` (31, rescris pentru fereastra nouă). Plus extinderi în `tst_template` și `tst_contract`.
+- **Ce am verificat:**
+  - 10 suite de test trec, cu 110 funcții de test (`ctest`). Build fără avertismente la `-Wall -Wextra -Wpedantic`.
+  - Sabotaje, fiecare prinsă de teste, apoi codul restaurat: rollback-ul la eroare și cheile străine (baza de date), salvarea fără backup, lipsa backup-ului înainte de suprascriere, confirmarea la închidere sărită (patru teste au picat), ștergerea backup-ului care șterge și fișierul original, și revenirea la defectul de la Save după ștergere.
+  - Testele de interfață folosesc un folder temporar propriu pentru fiecare test. Datele reale ale aplicației nu se ating.
+- **Corecturi:**
+  - Schema aprobată nu avea coloana `title` în `TemplateClauses`. Fără ea, titlul clauzei s-ar pierde când fișierul din `templates/` nu mai există. Am adăugat coloana în cod și în `docs/03_baza_date.md`.
+  - Un `QString` nesetat ajungea în bază ca `NULL`, iar coloanele sunt `NOT NULL`. Acum șirurile nule se scriu ca șiruri goale.
+  - La deschiderea unui fișier care nu e bază de date, conexiunea era scoasă cât handle-ul încă exista. Acum handle-ul se eliberează înainte.
+  - Testele de interfață: un test care eșua devreme lăsa un răspuns automat pentru un dialog. Răspunsul apăsa apoi un buton lipsă din dialogul testului următor, iar programul de test se oprea cu o eroare de memorie. Acum răspunsurile sunt legate de testul care le-a pornit, iar un buton lipsă nu se mai apasă. Defectul era în teste, nu în aplicație.
+  - Testele creau fișiere de șablon fără nume. Aplicația dă fiecărui fișier numele lui, deci testele fac la fel.
+  - Save după ce fișierul fusese șters din afara aplicației scria într-un fișier fără nume și afișa o eroare de backup. Datele se pierdeau fără să fie salvate. Acum Save creează fișierul din nou. Testul `saveRecreatesFileDeletedOutside` a căzut înainte de corectură și trece după.
+- **Ce am modificat eu (decizii):**
+  - Politica de backup, confirmată de tine: un backup la fiecare salvare reușită, 5 versiuni per fișier, în folderul de date al aplicației. Restaurarea merge în locul inițial dacă e liber, altfel cere alt nume. Submeniul backup din recente arată ultimele 5 fișiere șterse care au backup.
+  - Opțiunea „Șterge backup", cerută de tine, am implementat-o astfel: șterge toate versiunile unui fișier, după confirmare cu Da sau Nu. Lista arată toate fișierele cu backup, marcate „există" sau „șters". Fișierul original nu se atinge. Aceste detalii sunt alegerile mele și încă nu le-ai confirmat.
+  - Salvarea peste un fișier existent face întâi backup și se oprește dacă backup-ul eșuează. „Șablon nou" refuză un nume existent.
+  - Salvarea rescrie tot șablonul într-o tranzacție, nu incremental. Motivul: e mai simplu, iar volumul este mic.
+  - Am respins `QInputDialog` pentru ștergere (am ales submeniu și confirmare) și suprascrierea la restaurare (am ales refuzul).
+- **Ce nu am înțeles încă (de revizuit):** `QSqlQuery`, `bindValue`, tranzacțiile și `ON DELETE CASCADE`, `QUuid` pentru conexiuni cu nume unic.
+- **Commit / tag:** (se completează după commit și tag `v0.4`)

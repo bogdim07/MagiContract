@@ -2,20 +2,21 @@
 
 MagicContract este o aplicație desktop pentru generarea și formatarea contractelor din module de clauze reutilizabile. Construiești un șablon din clauze, generezi din el contracte și completezi datele părților într-un formular separat.
 
-Proiect de învățare, scris în C++ cu Qt. SQLite pentru stocare vine în Faza 4.
+Proiect de învățare, scris în C++ cu Qt. Șabloanele se salvează în SQLite.
 
 ## Stare
+- **Faza 4 (`v0.4`, în lucru):** șabloanele se salvează în fișiere `.db` (SQLite), meniul File cu Open recent, backup automat cu restaurare și ștergere, și închiderea cu confirmare.
 
-- **Faza 3 (`v0.3`):** biblioteca de clauze din `templates/`, șablon din clauze, contracte cu text propriu, clienți salvați în șablon și interfață în trei panouri. Șablonul există doar în memorie până în Faza 4.
+- **Faza 3 (`v0.3`):** biblioteca de clauze din `templates/`, șablon din clauze, contracte cu text propriu, clienți salvați în șablon și interfață în trei panouri.
 - **Faza 2 (`v0.2`):** formularul generat din variabilele `{{...}}` și preview-ul contractului completat.
 - **Faza 1 (`v0.1`):** editor, Open și Save pentru fișiere `.txt`, detectarea variabilelor, avertizare la modificări nesalvate.
 
 ## Cerințe
 
 - C++17
-- Qt 6 (modulele Widgets și Test)
+- Qt 6 (modulele Widgets, Sql și Test)
 - CMake 3.16 sau mai nou
-- SQLite 3 (din Faza 4)
+- SQLite 3, prin driverul SQLite din Qt
 
 ## Structură
 

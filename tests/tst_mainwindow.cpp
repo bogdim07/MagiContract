@@ -1,12 +1,20 @@
+#include "core/BackupManager.h"
+#include "core/Clause.h"
+#include "core/DatabaseManager.h"
+#include "core/Template.h"
 #include "ui/MainWindow.h"
 #include "ui/VariablesForm.h"
 
 #include <QAction>
 #include <QApplication>
+#include <QDir>
 #include <QDockWidget>
 #include <QFile>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMenu>
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QPushButton>
@@ -15,20 +23,53 @@
 #include <QTest>
 #include <QTimer>
 
-// Câte dialoguri QMessageBox au primit un răspuns automat. Testele verifică numărul,
-// ca să fie sigure că dialogul chiar a apărut.
+#include <memory>
+
+// Câte dialoguri (mesaje sau alegerea unui fișier) au primit un răspuns automat. Testele verifică
+// numărul, ca să fie sigure că dialogul chiar a apărut.
 static int dialogsAnswered = 0;
+
+// Numărul testului care rulează. Un răspuns automat pus de un test care a eșuat devreme nu are
+// voie să apese un dialog din testul următor, așa că răspunsurile vechi se ignoră.
+static int testNumber = 0;
 
 // Când apare un QMessageBox, apasă butonul cerut. Dialogul rulează o buclă de evenimente
 // proprie, iar timerul ajunge să ruleze în ea, deci nu blochează testul.
 static void answerMessageBox(QMessageBox::StandardButton button)
 {
-    QTimer::singleShot(0, [button]() {
+    const int test = testNumber;
+    QTimer::singleShot(0, [button, test]() {
+        if (test != testNumber) {
+            return;
+        }
         for (QWidget *widget : QApplication::topLevelWidgets()) {
             auto *box = qobject_cast<QMessageBox *>(widget);
-            if (box && box->isVisible()) {
+            if (box && box->isVisible() && box->button(button)) {
                 ++dialogsAnswered;
                 box->button(button)->click();
+                return;
+            }
+        }
+    });
+}
+
+// La fel ca answerMessageBox, dar pentru dialogul de fișiere (Deschide, Salvează ca):
+// alege calea și apasă Accept.
+static void answerFileDialog(const QString &path)
+{
+    const int test = testNumber;
+    QTimer::singleShot(0, [path, test]() {
+        if (test != testNumber) {
+            return;
+        }
+        for (QWidget *widget : QApplication::topLevelWidgets()) {
+            auto *dialog = qobject_cast<QFileDialog *>(widget);
+            if (dialog && dialog->isVisible()) {
+                ++dialogsAnswered;
+                dialog->selectFile(path);
+                // accept() e protejat în QFileDialog, deci îl apelăm prin sistemul de meta-obiecte,
+                // exact ca la apăsarea butonului Salvează sau Deschide.
+                QMetaObject::invokeMethod(dialog, "accept");
                 return;
             }
         }
@@ -57,12 +98,89 @@ static T *find(MainWindow &window, const char *name)
     return window.findChild<T *>(QString::fromLatin1(name));
 }
 
-// Completează un câmp din formular, ca și cum l-ar scrie utilizatorul.
-static void typeInField(MainWindow &window, const char *name, const QString &value)
+// Completează un câmp din formular, ca și cum l-ar scrie utilizatorul. Întoarce false dacă
+// câmpul nu există. Apelantul pune QVERIFY pe rezultat, ca testul să se oprească acolo.
+static bool typeInField(MainWindow &window, const char *name, const QString &value)
 {
     auto *field = window.findChild<QLineEdit *>(QString::fromLatin1(name));
-    QVERIFY(field);
+    if (!field) {
+        return false;
+    }
     field->setText(value);
+    return true;
+}
+
+// Textul din câmpul formularului cu numele dat. Dacă lipsește, întoarce un șir gol, iar
+// comparația din test arată diferența fără să se oprească programul.
+static QString fieldText(const VariablesForm *form, const QString &name)
+{
+    auto *field = form->findChild<QLineEdit *>(name);
+    return field ? field->text() : QString();
+}
+
+// Un șablon cu clauzele date. Fiecare clauză are titlul dat și un corp scurt.
+static Template templateWithClauses(const QStringList &titles)
+{
+    Template tpl;
+    for (const QString &title : titles) {
+        tpl.addClause(Clause{title, QStringLiteral("Corp"), QStringLiteral("test.txt")});
+    }
+    return tpl;
+}
+
+// Scrie un șablon direct în fișierul .db, fără fereastră. Numele șablonului e numele fișierului,
+// ca la fișierele create de aplicație.
+static bool writeTemplateFile(const QString &path, Template tpl)
+{
+    tpl.setName(QFileInfo(path).completeBaseName());
+    DatabaseManager db;
+    return db.open(path) && db.saveTemplate(tpl);
+}
+
+// Citește un șablon direct din fișierul .db, ca să verificăm ce s-a scris pe disc.
+static bool readTemplateFile(const QString &path, Template *tpl)
+{
+    DatabaseManager db;
+    return db.open(path) && db.loadTemplate(tpl);
+}
+
+// Adevărat dacă o versiune din folderul de backup are o clauză cu titlul dat.
+static bool hasVersionWithClause(const QString &folder, const QString &title)
+{
+    const QStringList versions = QDir(folder).entryList({QStringLiteral("*.db")}, QDir::Files);
+    for (const QString &version : versions) {
+        Template tpl;
+        if (!readTemplateFile(QDir(folder).filePath(version), &tpl)) {
+            continue;
+        }
+        for (const Clause &clause : tpl.clauses()) {
+            if (clause.title == title) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+// Acțiunea din meniu al cărei text începe cu prefixul dat, sau nullptr.
+static QAction *actionStartingWith(QMenu *menu, const QString &prefix)
+{
+    for (QAction *action : menu->actions()) {
+        if (action->text().startsWith(prefix)) {
+            return action;
+        }
+    }
+    return nullptr;
+}
+
+// Meniul „Open recent" se reconstruiește când se deschide. Aici îl deschidem direct, fără ecran.
+static QMenu *openRecentMenu(MainWindow &window)
+{
+    QMenu *recentMenu = window.findChild<QMenu *>(QStringLiteral("recentMenu"));
+    if (recentMenu) {
+        QMetaObject::invokeMethod(recentMenu, "aboutToShow");
+    }
+    return recentMenu;
 }
 
 class TstMainWindow : public QObject
@@ -70,6 +188,9 @@ class TstMainWindow : public QObject
     Q_OBJECT
 
 private slots:
+    void init();
+    void cleanup();
+
     void layoutHasThreePanels();
     void libraryShowsClausesFromFolder();
     void addLibraryClauseCopiesIt();
@@ -83,15 +204,62 @@ private slots:
     void addClauseFromFileAddsTitledClause();
     void openingFileWithoutTitleShowsErrorAndChangesNothing();
     void saveSelectionWritesTitleAndBody();
-    void saveActionFollowsSelection();
+    void exportActionFollowsSelection();
+
+    void newTemplateCreatesFileAndRecordsIt();
+    void newTemplateRefusesExistingFile();
+    void saveAndOpenRoundTripKeepsEverything();
+    void openActionAsksForFile();
+    void saveWithoutFileAsksForName();
+    void saveAsCopiesTemplateToNewFile();
+    void saveToExistingFileBacksUpItsContentFirst();
+    void saveRecreatesFileDeletedOutside();
+    void openingAnotherFileAsksBeforeDiscardingChanges();
+    void recentMenuListsOpenedFilesNewestFirst();
+
+    void backupMenuRestoresDeletedTemplate();
+    void backupMenuDeleteRemovesBackupButKeepsFile();
+    void backupDeleteCanBeCancelled();
+
     void closingWithoutChangesDoesNotAsk();
     void closingWithChangesCanBeDiscarded();
     void closingWithChangesCanBeCancelled();
+    void closingSavesChangesWhenAsked();
+
+private:
+    QString dataPath() const;
+    QString templatePath(const QString &name) const;
+
+    std::unique_ptr<QTemporaryDir> workDir;  // fișierele testului; se șterg după fiecare test
 };
+
+void TstMainWindow::init()
+{
+    ++testNumber;
+    // Fiecare test are propriul folder: fișierele .db, setările și backup-urile.
+    // Testele nu ating datele reale ale aplicației.
+    workDir = std::make_unique<QTemporaryDir>();
+    QVERIFY(workDir->isValid());
+}
+
+void TstMainWindow::cleanup()
+{
+    workDir.reset();
+}
+
+QString TstMainWindow::dataPath() const
+{
+    return workDir->filePath(QStringLiteral("date"));
+}
+
+QString TstMainWindow::templatePath(const QString &name) const
+{
+    return workDir->filePath(name);
+}
 
 void TstMainWindow::layoutHasThreePanels()
 {
-    MainWindow window(libraryDir());
+    MainWindow window(libraryDir(), dataPath());
     window.show();
 
     QVERIFY(find<QDockWidget>(window, "leftDock"));
@@ -106,7 +274,7 @@ void TstMainWindow::layoutHasThreePanels()
 
 void TstMainWindow::libraryShowsClausesFromFolder()
 {
-    MainWindow window(libraryDir());
+    MainWindow window(libraryDir(), dataPath());
     window.show();
 
     auto *library = find<QListWidget>(window, "libraryList");
@@ -117,7 +285,7 @@ void TstMainWindow::libraryShowsClausesFromFolder()
 
 void TstMainWindow::addLibraryClauseCopiesIt()
 {
-    MainWindow window(libraryDir());
+    MainWindow window(libraryDir(), dataPath());
     window.show();
 
     auto *library = find<QListWidget>(window, "libraryList");
@@ -138,7 +306,7 @@ void TstMainWindow::addLibraryClauseCopiesIt()
 
 void TstMainWindow::moveAndRemoveTemplateClauses()
 {
-    MainWindow window(libraryDir());
+    MainWindow window(libraryDir(), dataPath());
     window.show();
 
     auto *library = find<QListWidget>(window, "libraryList");
@@ -172,7 +340,7 @@ void TstMainWindow::moveAndRemoveTemplateClauses()
 
 void TstMainWindow::newContractShowsFormAndPreview()
 {
-    MainWindow window(libraryDir());
+    MainWindow window(libraryDir(), dataPath());
     window.show();
 
     auto *library = find<QListWidget>(window, "libraryList");
@@ -197,7 +365,7 @@ void TstMainWindow::newContractShowsFormAndPreview()
 
 void TstMainWindow::editingContractLeavesTemplateAlone()
 {
-    MainWindow window(libraryDir());
+    MainWindow window(libraryDir(), dataPath());
     window.show();
 
     auto *library = find<QListWidget>(window, "libraryList");
@@ -223,7 +391,7 @@ void TstMainWindow::editingContractLeavesTemplateAlone()
 
 void TstMainWindow::formChangesUpdatePreviewAutomatically()
 {
-    MainWindow window(libraryDir());
+    MainWindow window(libraryDir(), dataPath());
     window.show();
 
     auto *library = find<QListWidget>(window, "libraryList");
@@ -237,13 +405,13 @@ void TstMainWindow::formChangesUpdatePreviewAutomatically()
     QTest::mouseClick(newContractButton, Qt::LeftButton);
 
     // Nu apăsăm niciun buton: preview-ul trebuie să se actualizeze singur.
-    typeInField(window, "NUME_ARENDATOR", QStringLiteral("Ion Popescu"));
+    QVERIFY(typeInField(window, "NUME_ARENDATOR", QStringLiteral("Ion Popescu")));
     QVERIFY(preview->toPlainText().contains(QString::fromUtf8("Arendatorul: Ion Popescu,")));
 }
 
 void TstMainWindow::switchingSelectionKeepsEdits()
 {
-    MainWindow window(libraryDir());
+    MainWindow window(libraryDir(), dataPath());
     window.show();
 
     auto *library = find<QListWidget>(window, "libraryList");
@@ -273,7 +441,7 @@ void TstMainWindow::switchingSelectionKeepsEdits()
 
 void TstMainWindow::contractsKeepTheirOwnValues()
 {
-    MainWindow window(libraryDir());
+    MainWindow window(libraryDir(), dataPath());
     window.show();
 
     auto *library = find<QListWidget>(window, "libraryList");
@@ -286,21 +454,21 @@ void TstMainWindow::contractsKeepTheirOwnValues()
     library->setCurrentRow(0);
     QTest::mouseClick(addButton, Qt::LeftButton);
     QTest::mouseClick(newContractButton, Qt::LeftButton);
-    typeInField(window, "NUME_ARENDATOR", QStringLiteral("Ion"));
+    QVERIFY(typeInField(window, "NUME_ARENDATOR", QStringLiteral("Ion")));
 
     // Contractul 2 are același formular, dar fără valorile contractului 1.
     QTest::mouseClick(newContractButton, Qt::LeftButton);
-    QCOMPARE(form->findChild<QLineEdit *>(QStringLiteral("NUME_ARENDATOR"))->text(), QString());
+    QCOMPARE(fieldText(form, QStringLiteral("NUME_ARENDATOR")), QString());
 
     // Revenim la contractul 1: valoarea „Ion" trebuie să fie din nou acolo.
     contracts->setCurrentRow(0);
-    QCOMPARE(form->findChild<QLineEdit *>(QStringLiteral("NUME_ARENDATOR"))->text(),
+    QCOMPARE(fieldText(form, QStringLiteral("NUME_ARENDATOR")),
              QStringLiteral("Ion"));
 }
 
 void TstMainWindow::saveClientAndFillFormFromIt()
 {
-    MainWindow window(libraryDir());
+    MainWindow window(libraryDir(), dataPath());
     window.show();
 
     auto *library = find<QListWidget>(window, "libraryList");
@@ -315,8 +483,8 @@ void TstMainWindow::saveClientAndFillFormFromIt()
     library->setCurrentRow(0);
     QTest::mouseClick(addButton, Qt::LeftButton);
     QTest::mouseClick(newContractButton, Qt::LeftButton);
-    typeInField(window, "NUME_ARENDATOR", QStringLiteral("Ion Popescu"));
-    typeInField(window, "CUI_ARENDATOR", QStringLiteral("123"));
+    QVERIFY(typeInField(window, "NUME_ARENDATOR", QStringLiteral("Ion Popescu")));
+    QVERIFY(typeInField(window, "CUI_ARENDATOR", QStringLiteral("123")));
 
     // Clientul ia numele din prima variabilă NUME_ care are valoare.
     QTest::mouseClick(saveClientButton, Qt::LeftButton);
@@ -325,24 +493,22 @@ void TstMainWindow::saveClientAndFillFormFromIt()
 
     // Contract nou, formular gol. Alegem clientul și completăm formularul.
     QTest::mouseClick(newContractButton, Qt::LeftButton);
-    QCOMPARE(form->findChild<QLineEdit *>(QStringLiteral("NUME_ARENDATOR"))->text(), QString());
+    QCOMPARE(fieldText(form, QStringLiteral("NUME_ARENDATOR")), QString());
 
     clients->setCurrentRow(0);
     QTest::mouseClick(fillButton, Qt::LeftButton);
-    QCOMPARE(form->findChild<QLineEdit *>(QStringLiteral("NUME_ARENDATOR"))->text(),
+    QCOMPARE(fieldText(form, QStringLiteral("NUME_ARENDATOR")),
              QStringLiteral("Ion Popescu"));
-    QCOMPARE(form->findChild<QLineEdit *>(QStringLiteral("CUI_ARENDATOR"))->text(),
+    QCOMPARE(fieldText(form, QStringLiteral("CUI_ARENDATOR")),
              QStringLiteral("123"));
 }
 
 void TstMainWindow::addClauseFromFileAddsTitledClause()
 {
-    QTemporaryDir dir;
-    QVERIFY(dir.isValid());
-    const QString path = dir.filePath(QStringLiteral("clauza.txt"));
+    const QString path = templatePath(QStringLiteral("clauza.txt"));
     writeTextFile(path, QStringLiteral("Clauza nouă\nText nou"));
 
-    MainWindow window(libraryDir());
+    MainWindow window(libraryDir(), dataPath());
     window.show();
 
     QVERIFY(window.addClauseFromFile(path));
@@ -350,18 +516,16 @@ void TstMainWindow::addClauseFromFileAddsTitledClause()
     auto *clauses = find<QListWidget>(window, "clauseList");
     auto *editor = find<QPlainTextEdit>(window, "editor");
     QCOMPARE(clauses->count(), 1);
-    QCOMPARE(clauses->item(0)->text(), QStringLiteral("Clauza nouă"));
+    QCOMPARE(clauses->item(0)->text(), QString::fromUtf8("Clauza nouă"));
     QCOMPARE(editor->toPlainText(), QStringLiteral("Text nou"));
 }
 
 void TstMainWindow::openingFileWithoutTitleShowsErrorAndChangesNothing()
 {
-    QTemporaryDir dir;
-    QVERIFY(dir.isValid());
-    const QString path = dir.filePath(QStringLiteral("fara_titlu.txt"));
+    const QString path = templatePath(QStringLiteral("fara_titlu.txt"));
     writeTextFile(path, QStringLiteral("\nText fără titlu"));
 
-    MainWindow window(libraryDir());
+    MainWindow window(libraryDir(), dataPath());
     window.show();
 
     dialogsAnswered = 0;
@@ -375,7 +539,7 @@ void TstMainWindow::openingFileWithoutTitleShowsErrorAndChangesNothing()
 
 void TstMainWindow::saveSelectionWritesTitleAndBody()
 {
-    MainWindow window(libraryDir());
+    MainWindow window(libraryDir(), dataPath());
     window.show();
 
     auto *library = find<QListWidget>(window, "libraryList");
@@ -387,38 +551,442 @@ void TstMainWindow::saveSelectionWritesTitleAndBody()
     library->setCurrentRow(0);
     QTest::mouseClick(addButton, Qt::LeftButton);
 
-    QTemporaryDir dir;
-    QVERIFY(dir.isValid());
-    const QString out = dir.filePath(QStringLiteral("iesire.txt"));
+    const QString out = templatePath(QStringLiteral("iesire.txt"));
     QVERIFY(window.saveSelectedTo(out));
 
     // Fișierul conține titlul, pe prima linie, apoi textul clauzei.
     QFile file(out);
     QVERIFY(file.open(QIODevice::ReadOnly));
-    QCOMPARE(QString::fromUtf8(file.readAll()), clauses->item(0)->text() + QStringLiteral("\n") + editor->toPlainText());
+    QCOMPARE(QString::fromUtf8(file.readAll()),
+             clauses->item(0)->text() + QStringLiteral("\n") + editor->toPlainText());
 }
 
-void TstMainWindow::saveActionFollowsSelection()
+void TstMainWindow::exportActionFollowsSelection()
 {
-    MainWindow window(libraryDir());
+    MainWindow window(libraryDir(), dataPath());
     window.show();
 
-    auto *action = find<QAction>(window, "saveAction");
+    auto *action = find<QAction>(window, "exportAction");
     auto *library = find<QListWidget>(window, "libraryList");
     auto *addButton = find<QPushButton>(window, "addClauseButton");
-    QVERIFY(action && library && addButton);
+    auto *removeButton = find<QPushButton>(window, "removeClauseButton");
+    QVERIFY(action && library && addButton && removeButton);
 
-    // Fără nimic selectat, Save nu are ce salva.
+    // Fără nimic selectat, Export nu are ce exporta.
     QVERIFY(!action->isEnabled());
 
     library->setCurrentRow(0);
+    QVERIFY(action->isEnabled());
+
     QTest::mouseClick(addButton, Qt::LeftButton);
     QVERIFY(action->isEnabled());
+
+    QTest::mouseClick(removeButton, Qt::LeftButton);
+    QVERIFY(!action->isEnabled());
+}
+
+void TstMainWindow::newTemplateCreatesFileAndRecordsIt()
+{
+    const QString path = templatePath(QStringLiteral("nou.db"));
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+
+    QVERIFY(window.newTemplateAt(path));
+    QVERIFY(QFileInfo::exists(path));
+    QCOMPARE(window.windowTitle(), QStringLiteral("MagicContract - nou"));
+
+    // Fișierul e un șablon gol, cu numele fișierului.
+    Template tpl;
+    QVERIFY(readTemplateFile(path, &tpl));
+    QCOMPARE(tpl.name(), QStringLiteral("nou"));
+    QVERIFY(tpl.clauses().isEmpty());
+    QVERIFY(tpl.contracts().isEmpty());
+
+    // Șablonul apare primul în „Open recent".
+    QMenu *recentMenu = openRecentMenu(window);
+    QVERIFY(recentMenu);
+    QVERIFY(!recentMenu->actions().isEmpty());
+    QCOMPARE(recentMenu->actions().first()->text(), QDir::toNativeSeparators(path));
+}
+
+void TstMainWindow::newTemplateRefusesExistingFile()
+{
+    const QString path = templatePath(QStringLiteral("exista.db"));
+    QVERIFY(writeTemplateFile(path, templateWithClauses({QStringLiteral("Veche")})));
+
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+
+    // Nu suprascriem un fișier existent: apare o eroare, iar fișierul rămâne cum era.
+    dialogsAnswered = 0;
+    answerMessageBox(QMessageBox::Ok);
+    QVERIFY(!window.newTemplateAt(path));
+    QCOMPARE(dialogsAnswered, 1);
+
+    Template tpl;
+    QVERIFY(readTemplateFile(path, &tpl));
+    QCOMPARE(tpl.clauses().size(), qsizetype(1));
+}
+
+void TstMainWindow::saveAndOpenRoundTripKeepsEverything()
+{
+    const QString path = templatePath(QStringLiteral("complet.db"));
+    // Textul editat al primei clauze. Păstrează variabilele NUME și CUI, ca să aibă câmpuri în contract.
+    const QString edited = QString::fromUtf8("Arendatorul: {{NUME_ARENDATOR}}, CUI/CNP {{CUI_ARENDATOR}}.\n")
+                           + QString::fromUtf8("Text adăugat în șablon");
+    {
+        MainWindow window(libraryDir(), dataPath());
+        window.show();
+        QVERIFY(window.newTemplateAt(path));
+
+        auto *library = find<QListWidget>(window, "libraryList");
+        auto *addButton = find<QPushButton>(window, "addClauseButton");
+        auto *clauses = find<QListWidget>(window, "clauseList");
+        auto *editor = find<QPlainTextEdit>(window, "editor");
+        auto *newContractButton = find<QPushButton>(window, "newContractButton");
+        auto *saveClientButton = find<QPushButton>(window, "saveClientButton");
+        QAction *save = find<QAction>(window, "saveAction");
+        QVERIFY(library && addButton && clauses && editor && newContractButton && saveClientButton && save);
+
+        // Două clauze, iar prima are text editat în șablon.
+        library->setCurrentRow(0);
+        QTest::mouseClick(addButton, Qt::LeftButton);
+        editor->setPlainText(edited);
+        library->setCurrentRow(1);
+        QTest::mouseClick(addButton, Qt::LeftButton);
+
+        // Un contract cu valori, și un client salvat din el.
+        QTest::mouseClick(newContractButton, Qt::LeftButton);
+        QVERIFY(typeInField(window, "NUME_ARENDATOR", QStringLiteral("Ion Popescu")));
+        QVERIFY(typeInField(window, "CUI_ARENDATOR", QStringLiteral("123")));
+        QTest::mouseClick(saveClientButton, Qt::LeftButton);
+
+        save->trigger();
+        QCOMPARE(window.windowTitle(), QStringLiteral("MagicContract - complet"));
+    }
+
+    // Fereastra veche nu mai există. Deschidem fișierul într-una nouă: totul trebuie să fie pe disc.
+    MainWindow reopened(libraryDir(), dataPath());
+    reopened.show();
+    QVERIFY(reopened.openTemplateAt(path));
+    QCOMPARE(reopened.windowTitle(), QStringLiteral("MagicContract - complet"));
+
+    auto *clauses = find<QListWidget>(reopened, "clauseList");
+    auto *editor = find<QPlainTextEdit>(reopened, "editor");
+    auto *contracts = find<QListWidget>(reopened, "contractList");
+    auto *clients = find<QListWidget>(reopened, "clientList");
+    auto *form = find<VariablesForm>(reopened, "form");
+    QCOMPARE(clauses->count(), 2);
+    QCOMPARE(clauses->item(0)->text(), QString::fromUtf8("Părțile contractante"));
+
+    clauses->setCurrentRow(0);
+    QCOMPARE(editor->toPlainText(), edited);
+
+    QCOMPARE(contracts->count(), 1);
+    contracts->setCurrentRow(0);
+    QCOMPARE(fieldText(form, QStringLiteral("NUME_ARENDATOR")),
+             QStringLiteral("Ion Popescu"));
+    QCOMPARE(fieldText(form, QStringLiteral("CUI_ARENDATOR")),
+             QStringLiteral("123"));
+
+    QCOMPARE(clients->count(), 1);
+    QCOMPARE(clients->item(0)->text(), QStringLiteral("Ion Popescu"));
+}
+
+void TstMainWindow::openActionAsksForFile()
+{
+    const QString path = templatePath(QStringLiteral("deschis.db"));
+    QVERIFY(writeTemplateFile(path, templateWithClauses({QStringLiteral("Unu"), QStringLiteral("Doi")})));
+
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+
+    QAction *open = find<QAction>(window, "openAction");
+    auto *clauses = find<QListWidget>(window, "clauseList");
+    QVERIFY(open && clauses);
+
+    dialogsAnswered = 0;
+    answerFileDialog(path);
+    open->trigger();
+
+    QCOMPARE(dialogsAnswered, 1);
+    QCOMPARE(window.windowTitle(), QStringLiteral("MagicContract - deschis"));
+    QCOMPARE(clauses->count(), 2);
+}
+
+void TstMainWindow::saveWithoutFileAsksForName()
+{
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+
+    // Șablon nou, fără fișier: Save cere unde să salveze.
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *addButton = find<QPushButton>(window, "addClauseButton");
+    QAction *save = find<QAction>(window, "saveAction");
+    QVERIFY(library && addButton && save);
+
+    library->setCurrentRow(0);
+    QTest::mouseClick(addButton, Qt::LeftButton);
+
+    const QString path = templatePath(QStringLiteral("fara_fisier.db"));
+    dialogsAnswered = 0;
+    answerFileDialog(path);
+    save->trigger();
+
+    QCOMPARE(dialogsAnswered, 1);
+    Template tpl;
+    QVERIFY(readTemplateFile(path, &tpl));
+    QCOMPARE(tpl.clauses().size(), qsizetype(1));
+    QCOMPARE(window.windowTitle(), QStringLiteral("MagicContract - fara_fisier"));
+}
+
+void TstMainWindow::saveAsCopiesTemplateToNewFile()
+{
+    const QString original = templatePath(QStringLiteral("initial.db"));
+    const QString copy = templatePath(QStringLiteral("copie.db"));
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+    QVERIFY(window.newTemplateAt(original));
+
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *addButton = find<QPushButton>(window, "addClauseButton");
+    QAction *save = find<QAction>(window, "saveAction");
+    QVERIFY(library && addButton && save);
+
+    library->setCurrentRow(0);
+    QTest::mouseClick(addButton, Qt::LeftButton);
+
+    // Save As: copia primește tot șablonul, iar fișierul vechi rămâne neschimbat.
+    QVERIFY(window.saveTo(copy));
+    QCOMPARE(window.windowTitle(), QStringLiteral("MagicContract - copie"));
+
+    Template fromCopy;
+    QVERIFY(readTemplateFile(copy, &fromCopy));
+    QCOMPARE(fromCopy.clauses().size(), qsizetype(1));
+    Template fromOriginal;
+    QVERIFY(readTemplateFile(original, &fromOriginal));
+    QVERIFY(fromOriginal.clauses().isEmpty());
+
+    // De acum, Save scrie în copie, nu în fișierul vechi.
+    library->setCurrentRow(1);
+    QTest::mouseClick(addButton, Qt::LeftButton);
+    save->trigger();
+
+    QVERIFY(readTemplateFile(copy, &fromCopy));
+    QCOMPARE(fromCopy.clauses().size(), qsizetype(2));
+    QVERIFY(readTemplateFile(original, &fromOriginal));
+    QVERIFY(fromOriginal.clauses().isEmpty());
+}
+
+void TstMainWindow::saveToExistingFileBacksUpItsContentFirst()
+{
+    const QString existing = templatePath(QStringLiteral("vechi.db"));
+    const QString other = templatePath(QStringLiteral("nou.db"));
+    QVERIFY(writeTemplateFile(existing, templateWithClauses({QStringLiteral("Clauza veche")})));
+
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+    QVERIFY(window.newTemplateAt(other));
+
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *addButton = find<QPushButton>(window, "addClauseButton");
+    QVERIFY(library && addButton);
+    library->setCurrentRow(0);
+    QTest::mouseClick(addButton, Qt::LeftButton);
+
+    // Salvăm peste un fișier existent. Conținutul lui vechi trebuie să ajungă în backup.
+    QVERIFY(window.saveTo(existing));
+
+    Template now;
+    QVERIFY(readTemplateFile(existing, &now));
+    QCOMPARE(now.clauses().size(), qsizetype(1));
+    QCOMPARE(now.clauses().first().title, QString::fromUtf8("Părțile contractante"));
+
+    QString folder;
+    const BackupManager backups(dataPath() + QStringLiteral("/backup"));
+    for (const BackupEntry &entry : backups.entries()) {
+        if (entry.originalPath == existing) {
+            folder = entry.folder;
+        }
+    }
+    QVERIFY(!folder.isEmpty());
+    QVERIFY(hasVersionWithClause(folder, QStringLiteral("Clauza veche")));
+}
+
+void TstMainWindow::saveRecreatesFileDeletedOutside()
+{
+    const QString path = templatePath(QStringLiteral("sters_afara.db"));
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+    QVERIFY(window.newTemplateAt(path));
+
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *addButton = find<QPushButton>(window, "addClauseButton");
+    QAction *save = find<QAction>(window, "saveAction");
+    QVERIFY(library && addButton && save);
+
+    // Utilizatorul șterge fișierul din afara aplicației, iar aplicația rămâne deschisă pe el.
+    QVERIFY(QFile::remove(path));
+
+    library->setCurrentRow(0);
+    QTest::mouseClick(addButton, Qt::LeftButton);
+
+    // Save trebuie să scrie din nou fișierul, cu ce vede utilizatorul. Nu are voie să scrie
+    // într-un fișier șters și să mintă că a reușit. Dacă apare o eroare, o închidem și testul pică.
+    dialogsAnswered = 0;
+    answerMessageBox(QMessageBox::Ok);
+    save->trigger();
+    QCOMPARE(dialogsAnswered, 0);
+
+    Template tpl;
+    QVERIFY(readTemplateFile(path, &tpl));
+    QCOMPARE(tpl.clauses().size(), qsizetype(1));
+    QCOMPARE(window.windowTitle(), QStringLiteral("MagicContract - sters_afara"));
+}
+
+void TstMainWindow::openingAnotherFileAsksBeforeDiscardingChanges()
+{
+    const QString first = templatePath(QStringLiteral("primul.db"));
+    const QString second = templatePath(QStringLiteral("al_doilea.db"));
+    QVERIFY(writeTemplateFile(second, templateWithClauses({QStringLiteral("Unu"), QStringLiteral("Doi")})));
+
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+    QVERIFY(window.newTemplateAt(first));
+
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *addButton = find<QPushButton>(window, "addClauseButton");
+    auto *clauses = find<QListWidget>(window, "clauseList");
+    QVERIFY(library && addButton && clauses);
+
+    // Modificare nesalvată în primul șablon.
+    library->setCurrentRow(0);
+    QTest::mouseClick(addButton, Qt::LeftButton);
+
+    // Anulează: rămânem în primul șablon, cu modificarea lui.
+    dialogsAnswered = 0;
+    answerMessageBox(QMessageBox::Cancel);
+    QVERIFY(!window.openTemplateAt(second));
+    QCOMPARE(dialogsAnswered, 1);
+    QCOMPARE(clauses->count(), 1);
+    QCOMPARE(window.windowTitle(), QStringLiteral("MagicContract - primul *"));
+
+    // Nu salva: modificarea se pierde, iar al doilea șablon se deschide.
+    answerMessageBox(QMessageBox::Discard);
+    QVERIFY(window.openTemplateAt(second));
+    QCOMPARE(dialogsAnswered, 2);
+    QCOMPARE(window.windowTitle(), QStringLiteral("MagicContract - al_doilea"));
+    QCOMPARE(clauses->count(), 2);
+}
+
+void TstMainWindow::recentMenuListsOpenedFilesNewestFirst()
+{
+    const QString first = templatePath(QStringLiteral("prima.db"));
+    const QString second = templatePath(QStringLiteral("a_doua.db"));
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+    QVERIFY(window.newTemplateAt(first));
+    QVERIFY(window.newTemplateAt(second));
+
+    QMenu *recentMenu = openRecentMenu(window);
+    QVERIFY(recentMenu);
+    const QList<QAction *> actions = recentMenu->actions();
+    QVERIFY(actions.size() >= 2);
+    QCOMPARE(actions.at(0)->text(), QDir::toNativeSeparators(second));
+    QCOMPARE(actions.at(1)->text(), QDir::toNativeSeparators(first));
+
+    // Clic pe fișierul mai vechi: se deschide în fereastră.
+    actions.at(1)->trigger();
+    QCOMPARE(window.windowTitle(), QStringLiteral("MagicContract - prima"));
+}
+
+void TstMainWindow::backupMenuRestoresDeletedTemplate()
+{
+    const QString path = templatePath(QStringLiteral("arendare_sters.db"));
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+    QVERIFY(window.newTemplateAt(path));
+
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *addButton = find<QPushButton>(window, "addClauseButton");
+    QVERIFY(library && addButton);
+    library->setCurrentRow(0);
+    QTest::mouseClick(addButton, Qt::LeftButton);
+    QVERIFY(window.saveTo(path));
+
+    // Cât timp fișierul există, nu apare la restaurare.
+    QMenu *recentMenu = openRecentMenu(window);
+    QMenu *backupMenu = find<QMenu>(window, "backupMenu");
+    QVERIFY(recentMenu && backupMenu);
+    QVERIFY(!actionStartingWith(backupMenu, QString::fromUtf8("Restaurează ")));
+
+    // Utilizatorul șterge fișierul din afara aplicației.
+    QVERIFY(QFile::remove(path));
+    openRecentMenu(window);
+    QAction *restore = actionStartingWith(backupMenu, QString::fromUtf8("Restaurează arendare_sters,"));
+    QVERIFY(restore);
+    restore->trigger();
+
+    // Fișierul e înapoi, cu conținutul ultimului backup, și e deschis în fereastră.
+    QVERIFY(QFileInfo::exists(path));
+    QCOMPARE(find<QListWidget>(window, "clauseList")->count(), 1);
+    QCOMPARE(window.windowTitle(), QStringLiteral("MagicContract - arendare_sters"));
+}
+
+void TstMainWindow::backupMenuDeleteRemovesBackupButKeepsFile()
+{
+    const QString path = templatePath(QStringLiteral("pastrat.db"));
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+    QVERIFY(window.newTemplateAt(path));
+
+    openRecentMenu(window);
+    QMenu *deleteMenu = find<QMenu>(window, "deleteMenu");
+    QVERIFY(deleteMenu);
+    QAction *remove = actionStartingWith(deleteMenu, QStringLiteral("pastrat,"));
+    QVERIFY(remove);
+
+    // Confirmăm ștergerea definitivă a backup-ului.
+    dialogsAnswered = 0;
+    answerMessageBox(QMessageBox::Yes);
+    remove->trigger();
+    QCOMPARE(dialogsAnswered, 1);
+
+    // Fișierul original rămâne, dar backup-ul a dispărut din listă.
+    QVERIFY(QFileInfo::exists(path));
+    const BackupManager backups(dataPath() + QStringLiteral("/backup"));
+    QVERIFY(backups.entries().isEmpty());
+    openRecentMenu(window);
+    QVERIFY(!actionStartingWith(find<QMenu>(window, "deleteMenu"), QStringLiteral("pastrat,")));
+}
+
+void TstMainWindow::backupDeleteCanBeCancelled()
+{
+    const QString path = templatePath(QStringLiteral("ramane.db"));
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+    QVERIFY(window.newTemplateAt(path));
+
+    openRecentMenu(window);
+    QMenu *deleteMenu = find<QMenu>(window, "deleteMenu");
+    QVERIFY(deleteMenu);
+    QAction *remove = actionStartingWith(deleteMenu, QStringLiteral("ramane,"));
+    QVERIFY(remove);
+
+    // Răspundem „Anulează": nimic nu se șterge.
+    dialogsAnswered = 0;
+    answerMessageBox(QMessageBox::No);
+    remove->trigger();
+    QCOMPARE(dialogsAnswered, 1);
+
+    const BackupManager backups(dataPath() + QStringLiteral("/backup"));
+    QCOMPARE(backups.entries().size(), qsizetype(1));
+    QVERIFY(QFileInfo::exists(path));
 }
 
 void TstMainWindow::closingWithoutChangesDoesNotAsk()
 {
-    MainWindow window(libraryDir());
+    MainWindow window(libraryDir(), dataPath());
     window.show();
 
     // Nu apare niciun dialog. Dacă ar apărea, testul s-ar bloca și l-ar opri limita de timp din CTest.
@@ -428,7 +996,7 @@ void TstMainWindow::closingWithoutChangesDoesNotAsk()
 
 void TstMainWindow::closingWithChangesCanBeDiscarded()
 {
-    MainWindow window(libraryDir());
+    MainWindow window(libraryDir(), dataPath());
     window.show();
 
     // Adăugarea unei clauze schimbă șablonul.
@@ -447,7 +1015,7 @@ void TstMainWindow::closingWithChangesCanBeDiscarded()
 
 void TstMainWindow::closingWithChangesCanBeCancelled()
 {
-    MainWindow window(libraryDir());
+    MainWindow window(libraryDir(), dataPath());
     window.show();
 
     auto *library = find<QListWidget>(window, "libraryList");
@@ -461,6 +1029,30 @@ void TstMainWindow::closingWithChangesCanBeCancelled()
     QVERIFY(!window.close());
     QCOMPARE(dialogsAnswered, 1);
     QVERIFY(window.isVisible());
+}
+
+void TstMainWindow::closingSavesChangesWhenAsked()
+{
+    const QString path = templatePath(QStringLiteral("inchidere.db"));
+    MainWindow window(libraryDir(), dataPath());
+    window.show();
+    QVERIFY(window.newTemplateAt(path));
+
+    auto *library = find<QListWidget>(window, "libraryList");
+    auto *addButton = find<QPushButton>(window, "addClauseButton");
+    QVERIFY(library && addButton);
+    library->setCurrentRow(0);
+    QTest::mouseClick(addButton, Qt::LeftButton);
+
+    // Salvează: modificarea ajunge în fișier, apoi fereastra se închide.
+    dialogsAnswered = 0;
+    answerMessageBox(QMessageBox::Save);
+    QVERIFY(window.close());
+    QCOMPARE(dialogsAnswered, 1);
+
+    Template saved;
+    QVERIFY(readTemplateFile(path, &saved));
+    QCOMPARE(saved.clauses().size(), qsizetype(1));
 }
 
 QTEST_MAIN(TstMainWindow)

@@ -31,6 +31,7 @@ Un rând per clauză din șablon. Aici se păstrează ordinea clauzelor și text
 | `id`          | INTEGER | Cheie primară                                                       |
 | `position`    | INTEGER | Poziția clauzei în șablon: 1, 2, 3...                               |
 | `source_file` | TEXT    | Numele fișierului din `templates/` de unde a venit clauza, de exemplu `plata.txt`. Este informativ, nu se folosește la citire |
+| `title`       | TEXT    | Titlul clauzei (prima linie din fișier). Se păstrează în bază, fiindcă fișierul din `templates/` poate să nu mai existe |
 | `body`        | TEXT    | Textul clauzei în șablon. Poate fi diferit de fișierul original     |
 
 Textul șablonului se obține prin concatenarea `body` din toate rândurile, în ordinea `position`.

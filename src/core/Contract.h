@@ -17,6 +17,10 @@ public:
     QString body() const;
     void setBody(const QString &newBody);
 
+    // Data creării, în formatul din baza de date. Se păstrează la fiecare salvare.
+    QString createdAt() const;
+    void setCreatedAt(const QString &timestamp);
+
     QMap<QString, QString> values() const;
     void setValue(const QString &name, const QString &value);
 
@@ -32,6 +36,7 @@ public:
 private:
     QString contractTitle;
     QString contractBody;
+    QString contractCreatedAt;
     QMap<QString, QString> contractValues;
 };
 
