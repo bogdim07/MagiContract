@@ -186,7 +186,7 @@ Acest fișier notează, pentru fiecare fază, ce i-am cerut AI-ului, ce a genera
 - **Ce am verificat:**
   - Windows 11, MSYS2 UCRT64 (GCC 16.2.0, Qt 6.12.1): build curat și 17 din 17 teste CTest, rulate fără MSYS2 în PATH. Scriptul `creeaza-installer.ps1` rulează de la cap la coadă.
   - Aplicația instalată pornește fără DLL-uri în PATH, răspunde și se închide cu codul 0. Captura de ecran arată biblioteca de clauze încărcată. Pictograma din `.exe` este logo-ul proiectului.
-  - Instalatorul `MagiContract-1.1.0-win64.exe` (aprox. 26 MB) cere drepturi de administrator, ca orice instalator din Program Files. Nu l-am rulat prin UAC, fiindcă sesiunea nu are drepturi de administrator. Am testat o variantă cu nivel `user`: instalare silențioasă, scurtături în meniul Start, pornire, dezinstalare silențioasă, folder și registru curățate.
+  - Instalatorul `MagiContract-1.1.0-win64.exe` (24,7 MB) cere drepturi de administrator, ca orice instalator din Program Files. Nu l-am rulat prin UAC, fiindcă sesiunea nu are drepturi de administrator. Am testat o variantă cu nivel `user`: instalare silențioasă, scurtături în meniul Start, pornire, dezinstalare silențioasă, folder și registru curățate.
   - Ubuntu 26.04 (container Docker, GCC 15.2, Qt 6.10.2 din apt): build și 17 din 17 teste, fără ecran. Pachetul `magicontract_1.1.0_amd64.deb` s-a instalat cu `apt`, care a adus dependențele Qt. Aplicația citește clauzele din `/usr/share/MagiContract/templates` (verificat cu `strace`), pornește și rulează 6 secunde. `desktop-file-validate` trece.
   - Ubuntu 24.04 nu configurează proiectul: are Qt 6.4, iar `qt_add_resources` în forma folosită eșuează.
 - **Ce am modificat eu (decizii):**
