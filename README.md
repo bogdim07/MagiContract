@@ -80,6 +80,8 @@ Cerințe: g++ sau clang++, CMake 3.22 sau mai nou (comanda `ctest --test-dir` ce
    ./build/MagiContract
    ```
 
+Testat pe Ubuntu 26.04, cu Qt 6.10.2. Ubuntu 24.04 are Qt 6.4, iar configurarea eșuează cu el. Pachetul `.deb` cere Qt 6.10.2 sau mai nou.
+
 Pentru pachetul `.deb`, rulează `scripts/creeaza-deb.sh`. Pachetul ajunge în `build/deb/`. Pentru instalare în `~/.local`, fără pachet, rulează `scripts/instaleaza.sh`.
 
 ## Build pe Windows 11
