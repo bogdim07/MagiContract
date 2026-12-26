@@ -57,7 +57,7 @@ Fișierele șabloanelor (`.db`) le alegi tu când creezi un șablon. Dezinstalar
 
 ## Build pe Linux (Ubuntu și Debian)
 
-Cerințe: g++ sau clang++, CMake 3.16 sau mai nou, Qt 6 cu modulele Widgets, Sql, PrintSupport și Test (testat cu Qt 6.10.2), driverul SQLite pentru Qt și `pdftotext` din poppler-utils, pentru testele PDF.
+Cerințe: g++ sau clang++, CMake 3.22 sau mai nou (comanda `ctest --test-dir` cere 3.20), Qt 6 cu modulele Widgets, Sql, PrintSupport și Test (testat cu Qt 6.10.2), driverul SQLite pentru Qt și `pdftotext` din poppler-utils, pentru testele PDF.
 
 1. Instalează dependențele (Ubuntu sau Debian):
 
@@ -104,7 +104,7 @@ Compilarea pe Windows folosește MSYS2 (UCRT64), cu compilatorul GCC, Qt 6, CMak
 
    Scriptul construiește aplicația, rulează testele și creează `MagiContract-<versiune>-win64.exe` în `%LOCALAPPDATA%\MagiContract-build`. Folderul de build stă în afara OneDrive, ca OneDrive să nu sincronizeze fișierele de compilare.
 
-Testele rulează din PowerShell cu `ctest --test-dir "$env:LOCALAPPDATA\MagiContract-build" --output-on-failure`. CMake adaugă singur în PATH folderul Qt din MSYS2, deci nu trebuie să deschizi terminalul MSYS2.
+Testele rulează din PowerShell cu `& "C:\msys64\ucrt64\bin\ctest.exe" --test-dir "$env:LOCALAPPDATA\MagiContract-build" --output-on-failure`. CMake adaugă singur în PATH folderul Qt din MSYS2, deci nu trebuie să deschizi terminalul MSYS2 pentru teste.
 
 ## Teste
 
