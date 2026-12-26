@@ -88,4 +88,4 @@ case ":$PATH:" in
         echo "    export PATH=\"$PREFIX/bin:\$PATH\""
         ;;
 esac
-echo "Clauzele se citesc din $ROOT/templates, deci folderul proiectului trebuie să rămână la loc."
+echo "Clauzele instalate sunt în $PREFIX/share/MagiContract/templates."

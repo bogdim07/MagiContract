@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(MagiContract VERSION 1.0.0 LANGUAGES CXX)
+project(MagiContract VERSION 1.1.0 LANGUAGES CXX)
 
 # Standardul C++ folosit în tot proiectul.
 set(CMAKE_CXX_STANDARD 17)
@@ -70,7 +70,8 @@ add_library(magicui STATIC
 )
 target_link_libraries(magicui PUBLIC magiccore Qt6::Widgets)
 
-add_executable(MagiContract src/main.cpp)
+# WIN32: pe Windows, aplicația este program cu fereastră, fără consolă. Pe Linux nu are efect.
+add_executable(MagiContract WIN32 src/main.cpp)
 target_link_libraries(MagiContract PRIVATE magicui)
 target_compile_definitions(MagiContract PRIVATE MAGIC_TEMPLATES_DIR="${MAGIC_TEMPLATES_PATH}")
 # Pictograma aplicației: resources/icons/magicontract.png. Dacă fișierul lipsește, aplicația
@@ -82,13 +83,30 @@ if(EXISTS "${MAGIC_ICON_FILE}")
     qt_add_resources(MagiContract magic_resources FILES resources/magicontract.qrc)
     target_compile_definitions(MagiContract PRIVATE MAGIC_HAS_ICON)
 endif()
-# Instalare (Linux): executabilul, lansatorul din meniu și pictograma. Rulare: cmake --install build --prefix ~/.local
+# Pe Windows, pictograma executabilului vine din resources/magicontract.rc (fișierul .ico).
+if(WIN32)
+    target_sources(MagiContract PRIVATE resources/magicontract.rc)
+endif()
+
+# Instalare: executabilul și clauzele din templates/, care ajung în share/MagiContract/templates.
+# Pe Linux se adaugă lansatorul din meniu și pictograma. Pe Windows, Qt pune DLL-urile în bin/
+# și pluginurile în share/qt6/plugins, iar bin/qt.conf îi spune aplicației unde sunt.
+# Rulare: cmake --install build --prefix <folder>
 include(GNUInstallDirs)
 install(TARGETS MagiContract RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(FILES packaging/magicontract.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
-if(MAGIC_HAS_ICON)
-    install(FILES "${MAGIC_ICON_FILE}" DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps
-            RENAME magicontract.png)
+install(DIRECTORY templates/ DESTINATION ${CMAKE_INSTALL_DATADIR}/MagiContract/templates
+        FILES_MATCHING PATTERN "*.txt")
+if(UNIX AND NOT APPLE)
+    install(FILES packaging/magicontract.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+    if(MAGIC_HAS_ICON)
+        install(FILES "${MAGIC_ICON_FILE}" DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps
+                RENAME magicontract.png)
+    endif()
+endif()
+if(WIN32)
+    qt_generate_deploy_app_script(TARGET MagiContract OUTPUT_SCRIPT magic_deploy_script
+                                  NO_UNSUPPORTED_PLATFORM_ERROR)
+    install(SCRIPT "${magic_deploy_script}")
 endif()
 
 # Teste automate. Rulare: cmake --build build && ctest --test-dir build --output-on-failure
@@ -161,8 +179,46 @@ add_test(NAME modelarendare COMMAND test_modelarendare)
 add_test(NAME install_layout COMMAND ${CMAKE_COMMAND}
     -DBUILD_DIR=${CMAKE_BINARY_DIR} -DPREFIX=${CMAKE_BINARY_DIR}/install_check -DHAS_ICON=${MAGIC_HAS_ICON}
     -P ${CMAKE_SOURCE_DIR}/tests/check_install.cmake)
-# Testele de interfață rulează fără ecran (offscreen). Dacă un dialog rămâne deschis,
-# testul se oprește după 30 de secunde, în loc să blocheze totul.
+# Toate testele rulează fără ecran (offscreen). Fără asta, testele care folosesc QTextDocument sau
+# QPrinter cer un server grafic, deci pică pe un Linux fără ecran, de exemplu într-un container.
+set(MAGIC_ALL_TESTS templateengine textfile clauselibrary template contract contracthtml pdfexporter
+    variablehighlighter databasemanager backupmanager recentfiles party variablesform mainwindow
+    partypanel modelarendare install_layout)
+set_tests_properties(${MAGIC_ALL_TESTS} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+# Pe Windows, testele găsesc DLL-urile Qt: folderul bin al Qt intră în față în PATH, indiferent de shell.
+if(WIN32)
+    get_filename_component(MAGIC_QT_BIN_DIR "${Qt6_DIR}/../../../bin" ABSOLUTE)
+    set_tests_properties(${MAGIC_ALL_TESTS} PROPERTIES
+        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${MAGIC_QT_BIN_DIR}")
+endif()
+# Dacă un dialog rămâne deschis, testul de interfață se oprește după 30 de secunde, în loc să blocheze totul.
 set_tests_properties(variablesform mainwindow partypanel pdfexporter variablehighlighter PROPERTIES
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
     TIMEOUT 30)
+
+# Pachete. Rulare din folderul build: cpack. Pe Windows se creează MagiContract-<versiune>-win64.exe
+# (instalator NSIS). Pe Ubuntu și Debian se creează magicontract_<versiune>_<arhitectură>.deb.
+set(CPACK_PACKAGE_NAME "MagiContract")
+set(CPACK_PACKAGE_VENDOR "BogdanM")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Generarea contractelor din clauze reutilizabile")
+set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
+set(CPACK_PACKAGE_INSTALL_DIRECTORY "MagiContract")
+set(CPACK_PACKAGE_EXECUTABLES "MagiContract" "MagiContract")
+if(WIN32)
+    set(CPACK_GENERATOR "NSIS")
+    set(CPACK_NSIS_DISPLAY_NAME "MagiContract")
+    set(CPACK_NSIS_INSTALLED_ICON_NAME "bin\\\\MagiContract.exe")
+    set(CPACK_NSIS_MUI_ICON "${CMAKE_SOURCE_DIR}/resources/icons/magicontract.ico")
+    set(CPACK_NSIS_MUI_UNIICON "${CMAKE_SOURCE_DIR}/resources/icons/magicontract.ico")
+    set(CPACK_NSIS_MODIFY_PATH OFF)
+elseif(UNIX AND NOT APPLE)
+    set(CPACK_GENERATOR "DEB")
+    set(CPACK_DEBIAN_PACKAGE_MAINTAINER "BogdanM <bogdan.gaming2007@gmail.com>")
+    set(CPACK_DEBIAN_PACKAGE_SECTION "office")
+    set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "https://github.com/bogdim07/MagiContract")
+    set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+    set(CPACK_DEBIAN_PACKAGE_DEPENDS "libqt6sql6-sqlite")
+    set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "fonts-liberation")
+    # Numele după convenția Debian: magicontract_1.1.0_amd64.deb.
+    set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
+endif()
+include(CPack)
