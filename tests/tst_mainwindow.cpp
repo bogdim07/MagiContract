@@ -1008,6 +1008,10 @@ void TstMainWindow::saveToExistingFileBacksUpItsContentFirst()
 
 void TstMainWindow::saveRecreatesFileDeletedOutside()
 {
+#ifdef Q_OS_WIN
+    // Windows nu șterge un fișier SQLite deschis, deci aplicația nu poate fi ținută deschisă pe un fișier șters din afară.
+    QSKIP("Pe Windows, fișierul deschis de aplicație nu se poate șterge din afara ei.");
+#endif
     const QString path = templatePath(QStringLiteral("sters_afara.db"));
     MainWindow window(libraryDir(), dataPath());
     window.show();
@@ -1112,6 +1116,9 @@ void TstMainWindow::backupMenuRestoresDeletedTemplate()
     QMenu *backupMenu = find<QMenu>(window, "backupMenu");
     QVERIFY(recentMenu && backupMenu);
     QVERIFY(!actionStartingWith(backupMenu, QString::fromUtf8("Restaurează ")));
+
+    // Aplicația trece pe alt șablon, ca să nu țină fișierul deschis. Windows nu șterge un fișier deschis.
+    QVERIFY(window.newTemplateAt(templatePath(QStringLiteral("altul.db"))));
 
     // Utilizatorul șterge fișierul din afara aplicației.
     QVERIFY(QFile::remove(path));

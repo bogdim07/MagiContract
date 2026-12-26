@@ -1,0 +1,9 @@
+# Sfârșiturile de rând: Git păstrează LF în depozit, iar pe Windows fișierele text se descarcă cu CRLF.
+* text=auto
+# Fișierele folosite pe Linux cer LF, chiar și când repo-ul e descărcat pe Windows.
+*.sh text eol=lf
+*.desktop text eol=lf
+# Fișiere binare, pe care Git nu trebuie să le transforme.
+*.png binary
+*.ico binary
+*.db binary

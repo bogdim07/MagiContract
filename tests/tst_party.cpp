@@ -209,6 +209,11 @@ void TstParty::fileNameDropsDiacritics()
     QCOMPARE(PartyFile::fileNameFor(QStringLiteral("Ion Popescu")), QStringLiteral("ion_popescu"));
     QCOMPARE(PartyFile::fileNameFor(QStringLiteral("Ștefan Țăran SRL")), QStringLiteral("stefan_taran_srl"));
     QCOMPARE(PartyFile::fileNameFor(QStringLiteral("  ???  ")), QStringLiteral("parte"));
+    // Numele rezervate de Windows primesc prefix, dar numele care doar le începe rămâne neschimbat.
+    QCOMPARE(PartyFile::fileNameFor(QStringLiteral("Nul")), QStringLiteral("parte_nul"));
+    QCOMPARE(PartyFile::fileNameFor(QStringLiteral("CON")), QStringLiteral("parte_con"));
+    QCOMPARE(PartyFile::fileNameFor(QStringLiteral("Com1")), QStringLiteral("parte_com1"));
+    QCOMPARE(PartyFile::fileNameFor(QStringLiteral("Coman")), QStringLiteral("coman"));
 }
 
 void TstParty::newPathAvoidsExistingFiles()

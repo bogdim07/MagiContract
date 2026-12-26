@@ -171,6 +171,34 @@ Acest fișier notează, pentru fiecare fază, ce i-am cerut AI-ului, ce a genera
 - **Ce nu am înțeles încă (de revizuit):** `QTextDocument` și `QPrinter` (marginile și paginile), `QSyntaxHighlighter` (cum se moștenește și ce face `highlightBlock`), `QFileDialog` (de ce își reseteaza numele), `QMetaObject::invokeMethod`.
 - **Commit / tag:** tag `v1.0` pe commit-ul de merge în `main`, publicat ca release pe GitHub
 
+## Faza 6: Windows 11, instalator `.exe` și pachet `.deb` (`v1.1`)
+
+- **Data:** 2026-12-26
+- **Ce am cerut AI-ului:** versiunea pentru Windows 11, un instalator `.exe` pentru GitHub și un pachet `.deb` pentru Ubuntu, cu lansator, pictogramă și clauzele instalate împreună cu aplicația. Toolchain-ul este MSYS2 UCRT64, instalat pe mașina de Windows: GCC, Qt 6, CMake, Ninja, Poppler (pentru `pdftotext`) și NSIS.
+- **Ce a generat AI-ul:**
+  - `CMakeLists.txt`: executabilul fără consolă pe Windows (`WIN32`), pictograma din `resources/magicontract.rc`, instalarea clauzelor în `share/MagiContract/templates`, deploy-ul Qt pe Windows, configurația CPack (NSIS pe Windows, DEB pe Linux) și versiunea 1.1.0. Toate testele rulează cu `QT_QPA_PLATFORM=offscreen`. Pe Windows, CMake pune și folderul Qt în PATH.
+  - `src/main.cpp`: biblioteca de clauze se ia din `share/MagiContract/templates`, față de executabil. Din folderul de build rămâne `templates/` din proiect.
+  - `src/core/PartyFile.cpp`: numele rezervate Windows (`CON`, `NUL`, `COM1` etc.) primesc prefixul `parte_`, pe orice sistem. Teste noi în `tests/tst_party.cpp`.
+  - `tests/tst_mainwindow.cpp`: testul care șterge un `.db` deschis se sare pe Windows. Testul de restaurare din meniu trece întâi pe alt șablon, ca fișierul să nu fie deschis.
+  - `tests/check_install.cmake`: pe Windows verifică `.exe`, `bin/qt.conf`, pluginul Qt și clauzele. Pe Linux verifică fișierul `.desktop` și pictograma.
+  - `resources/magicontract.rc` și `resources/icons/magicontract.ico`: pictograma executabilului, cu cadre de 16, 32, 48 și 256 px, făcute din PNG-ul existent.
+  - `.gitattributes`, `scripts/creeaza-installer.ps1`, `scripts/creeaza-deb.sh`, README-ul și această intrare.
+- **Ce am verificat:**
+  - Windows 11, MSYS2 UCRT64 (GCC 16.2.0, Qt 6.12.1): build curat și 17 din 17 teste CTest, rulate fără MSYS2 în PATH. Scriptul `creeaza-installer.ps1` rulează de la cap la coadă.
+  - Aplicația instalată pornește fără DLL-uri în PATH, răspunde și se închide cu codul 0. Captura de ecran arată biblioteca de clauze încărcată. Pictograma din `.exe` este logo-ul proiectului.
+  - Instalatorul `MagiContract-1.1.0-win64.exe` (24,7 MB) cere drepturi de administrator, ca orice instalator din Program Files. Nu l-am rulat prin UAC, fiindcă sesiunea nu are drepturi de administrator. Am testat o variantă cu nivel `user`: instalare silențioasă, scurtături în meniul Start, pornire, dezinstalare silențioasă, folder și registru curățate.
+  - Ubuntu 26.04 (container Docker, GCC 15.2, Qt 6.10.2 din apt): build și 17 din 17 teste, fără ecran. Pachetul `magicontract_1.1.0_amd64.deb` s-a instalat cu `apt`, care a adus dependențele Qt. Aplicația citește clauzele din `/usr/share/MagiContract/templates` (verificat cu `strace`), pornește și rulează 6 secunde. `desktop-file-validate` trece.
+  - Ubuntu 24.04 nu configurează proiectul: are Qt 6.4, iar `qt_add_resources` în forma folosită eșuează.
+- **Ce am modificat eu (decizii):**
+  - MSYS2 UCRT64, nu Visual Studio. Motivul: GCC era deja instalat, iar compilatorul e din aceeași familie ca g++ de pe Ubuntu.
+  - Versiunea 1.1.0 este o presupunere, de confirmat la publicare.
+  - Instalatorul merge în `Program Files` și cere administrator.
+  - Testul care șterge un fișier deschis nu are sens pe Windows, fiindcă SQLite ține fișierul deschis. Pe Windows se sare.
+  - Fișierele `.desktop` și `.sh` au LF în checkout, prin `.gitattributes`. Un `.desktop` cu CRLF nu trece `desktop-file-validate`.
+- **Ce nu s-a verificat:** instalatorul real, cu UAC, prin dublu clic; Debian și alte versiuni de Ubuntu; semnarea digitală (fără ea, Windows afișează avertismentul SmartScreen); biblioteca de clauze vizual pe Linux.
+- **Ce nu am înțeles încă (de revizuit):** `qt_generate_deploy_app_script` și `ENVIRONMENT_MODIFICATION` din CMake, formatul `.ico` cu cadre PNG, NSIS și CPack, `.gitattributes` cu `text=auto`.
+- **Commit / tag:** branch-ul `feature/windows`, cu commit-urile Fazei 6 (hash-urile se văd cu `git log`). Tag-ul `v1.1` se pune la publicare.
+
 ## Rezumat: cum a fost făcută aplicația cu AI
 
 - **Ce a făcut AI-ul:** a scris codul, testele și documentația fiecărei faze, a rulat build-ul și testele, și a propus variante cu avantaje și dezavantaje. A greșit uneori: a folosit `QStringDecoder` unde trebuia `QStringConverter` (Faza 1), a lăsat coloana `title` afară din schema bazei (Faza 4), a lăsat timere de test care apăsau dialogurile altor teste (Faza 4), și a pus în cod margini de 20 mm, dar PDF-ul a ieșit cu 40 mm (Faza 5). Fiecare caz a fost prins de un test, de o măsurătoare sau de o privire la pagina randată.

@@ -316,5 +316,14 @@ QString PartyFile::fileNameFor(const QString &name)
     while (result.endsWith(QLatin1Char('_'))) {
         result.chop(1);
     }
-    return result.isEmpty() ? QStringLiteral("parte") : result;
+    if (result.isEmpty()) {
+        return QStringLiteral("parte");
+    }
+    // Windows nu acceptă fișiere numite CON, NUL, COM1 etc., nici cu extensie (nul.db).
+    // Prefixul le face valabile. Îl aplicăm și pe Linux, ca același nume să dea același fișier peste tot.
+    static const QRegularExpression reserved(QStringLiteral("^(con|prn|aux|nul|com[0-9]|lpt[0-9])$"));
+    if (reserved.match(result).hasMatch()) {
+        return QStringLiteral("parte_") + result;
+    }
+    return result;
 }
