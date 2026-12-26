@@ -80,7 +80,7 @@ Fișierele de cod din `src/core/` și `src/ui/` sunt perechi `.h` (declarații) 
 
 Fișierele `.db` ale șabloanelor nu se află în folderul proiectului. Utilizatorul alege locul fiecărui fișier când creează un șablon nou (Faza 4). Git ignoră toate fișierele `.db`.
 
-Aplicația are și un folder de date, separat de fișierele utilizatorului. Pe Linux este `~/.local/share/MagiContract`, și conține:
+Aplicația are și un folder de date, separat de fișierele utilizatorului. Pe Linux este `~/.local/share/MagiContract`, iar pe Windows `%APPDATA%\MagiContract`. Conține:
 
 - `settings.ini`: setările aplicației, inclusiv lista fișierelor recente.
 - `backup/<cod>/`: câte un folder per fișier de șablon. `<cod>` sunt primele 16 caractere hexazecimale din SHA-256 al căii fișierului. Folderul conține `original.txt`, cu calea originală, și versiunile, numite de exemplu `20261224-153005-123.db` (data, ora și milisecundele).
@@ -197,7 +197,7 @@ Storage (.db-ul șablonului): șablonul, contractele, textul lor și valorile
 - **Clientul completează doar câmpurile cu valoare nevidă.** Motivul: un câmp gol în client nu șterge ce a scris deja utilizatorul.
 - **Numele clientului salvat** este prima valoare nevidă dintre variabilele care încep cu `NUME_`, în ordinea din contract. Motivul: șabloanele de arendare folosesc `NUME_ARENDATOR`, nu `NUME_CLIENT`.
 - **Șablonul ține minte dacă s-a schimbat ceva** (`isModified()`). Închiderea ferestrei și deschiderea altui șablon cer confirmare dacă există modificări nesalvate: „Salvează", „Nu salva" sau „Anulează". Motivul: nu pierzi nimic din greșeală.
-- **Biblioteca se citește din `templates/`**, folderul dat aplicației la pornire. În dezvoltare, calea vine de la CMake.
+- **Biblioteca se citește din `share/MagiContract/templates`**, față de executabil, adică din pachetul instalat. Rulată din folderul de build, aplicația citește `templates/` din proiect, iar calea vine de la CMake. Motivul: un pachet instalat nu are folderul proiectului.
 - **Un fișier `.db` per șablon** (Faza 4). Motivul: fiecare șablon și contractele lui formează un pachet independent. Ștergerea sau copierea unui șablon înseamnă operația pe un singur fișier.
 - **Salvarea rescrie tot șablonul, într-o singură tranzacție** (Faza 4). Motivul: varianta simplă și sigură. Dacă o scriere eșuează, tranzacția se anulează și fișierul rămâne cum era.
 - **Valorile merg în SQL prin parametri legați** (`bindValue`), nu sunt lipite în text. Motivul: ghilimelele din text, de exemplu apostroful din „domnul", nu strică interogarea, iar injecția SQL nu este posibilă.

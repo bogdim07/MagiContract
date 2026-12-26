@@ -41,15 +41,23 @@ Aplicația are trei straturi. Interfața folosește logica, iar logica foloseșt
 
 Detalii despre clase și decizii: [docs/02_arhitectura.md](docs/02_arhitectura.md).
 
-## Cerințe
+## Instalare
 
-- Linux. Build-ul pe Windows se face după versiunea 1.0.
-- Compilator C++17 (g++ sau clang++) și CMake 3.16 sau mai nou.
-- Qt 6 cu modulele Widgets, Sql, PrintSupport și Test (testat cu Qt 6.10.2).
-- Driverul SQLite pentru Qt (`QSQLITE`).
-- Pentru testele PDF: `pdftotext`, din pachetul poppler-utils. Fără el, testele care citesc textul din PDF se sar.
+Pentru folosire nu e nevoie de compilare. Pachetele se află la secțiunea Releases de pe GitHub.
 
-## Build pe Linux, pas cu pas
+- **Windows 11:** rulează `MagiContract-<versiune>-win64.exe`. Instalatorul pune aplicația în `C:\Program Files\MagiContract`, adaugă scurtături în meniul Start și se poate dezinstala din Setări. Instalarea cere drepturi de administrator.
+- **Ubuntu sau Debian:** instalează pachetul cu `sudo apt install ./magicontract_<versiune>_amd64.deb`. Apt aduce bibliotecile Qt necesare. Pachetul pune lansatorul în meniu și pictograma.
+
+Aplicația își păstrează setările, lista fișierelor recente și backup-urile în:
+
+- Ubuntu și Debian: `~/.local/share/MagiContract`
+- Windows: `%APPDATA%\MagiContract`
+
+Fișierele șabloanelor (`.db`) le alegi tu când creezi un șablon. Dezinstalarea nu șterge aceste foldere.
+
+## Build pe Linux (Ubuntu și Debian)
+
+Cerințe: g++ sau clang++, CMake 3.16 sau mai nou, Qt 6 cu modulele Widgets, Sql, PrintSupport și Test (testat cu Qt 6.10.2), driverul SQLite pentru Qt și `pdftotext` din poppler-utils, pentru testele PDF.
 
 1. Instalează dependențele (Ubuntu sau Debian):
 
@@ -72,7 +80,31 @@ Detalii despre clase și decizii: [docs/02_arhitectura.md](docs/02_arhitectura.m
    ./build/MagiContract
    ```
 
-Aplicația își păstrează setările, lista fișierelor recente și backup-urile în `~/.local/share/MagiContract`. Fișierele șabloanelor (`.db`) le alegi tu când creezi un șablon.
+Pentru pachetul `.deb`, rulează `scripts/creeaza-deb.sh`. Pachetul ajunge în `build/deb/`. Pentru instalare în `~/.local`, fără pachet, rulează `scripts/instaleaza.sh`.
+
+## Build pe Windows 11
+
+Compilarea pe Windows folosește MSYS2 (UCRT64), cu compilatorul GCC, Qt 6, CMake, Ninja și Poppler. Visual Studio nu e necesar.
+
+1. Instalează MSYS2 de pe [msys2.org](https://www.msys2.org), în folderul implicit `C:\msys64`.
+2. Deschide „MSYS2 UCRT64” din meniul Start și rulează:
+
+   ```bash
+   pacman -Syu
+   pacman -S --needed mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-qt6-base mingw-w64-ucrt-x86_64-qt6-tools mingw-w64-ucrt-x86_64-poppler mingw-w64-ucrt-x86_64-nsis
+   ```
+
+   Dacă `pacman -Syu` cere să închizi terminalul, deschide-l din nou și rulează a doua comandă încă o dată.
+
+3. Din PowerShell, în folderul proiectului, rulează:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\creeaza-installer.ps1
+   ```
+
+   Scriptul construiește aplicația, rulează testele și creează `MagiContract-<versiune>-win64.exe` în `%LOCALAPPDATA%\MagiContract-build`. Folderul de build stă în afara OneDrive, ca OneDrive să nu sincronizeze fișierele de compilare.
+
+Testele rulează din PowerShell cu `ctest --test-dir "$env:LOCALAPPDATA\MagiContract-build" --output-on-failure`. CMake adaugă singur în PATH folderul Qt din MSYS2, deci nu trebuie să deschizi terminalul MSYS2.
 
 ## Teste
 
@@ -80,7 +112,7 @@ Aplicația își păstrează setările, lista fișierelor recente și backup-uri
 ctest --test-dir build --output-on-failure
 ```
 
-Sunt 16 suite de test C++, cu 180 de funcții de test, plus un test care verifică instalarea (17 teste în CTest). Testele de interfață rulează fără ecran (`QT_QPA_PLATFORM=offscreen`) și își folosesc fișiere temporare, deci nu ating datele reale.
+Sunt 16 suite de test C++, cu 180 de funcții de test, plus un test care verifică instalarea (17 teste în CTest). Testele de interfață rulează fără ecran (`QT_QPA_PLATFORM=offscreen`) și își folosesc fișiere temporare, deci nu ating datele reale. Testele care citesc textul din PDF folosesc `pdftotext` și se sar dacă nu e instalat. Pe Windows, testul care șterge un fișier deschis de aplicație se sare, fiindcă Windows nu șterge un fișier SQLite deschis.
 
 ## Scrierea clauzelor
 
@@ -95,24 +127,25 @@ Fiecare fișier `.txt` din `templates/` este o clauză. Prima linie este titlul 
 - `{{#PARCELE}}` și `{{/PARCELE}}`: blocul dintre ele se repetă pentru fiecare parcelă a arendatorului. Cele două marcaje stau pe rânduri separate.
 - Un rând gol face spațiu.
 
-## Părți, instalare și pictogramă
+## Părți, clauze instalate și pictogramă
 
-Fiecare arendator, arendaș sau companie are propriul fișier `.db`, în folderul de date al aplicației (`~/.local/share/MagiContract/parti`). Acolo sunt datele părții, parcelele și actele. Un contract nou ia părțile alese și copiază datele lor în contract.
+Fiecare arendator, arendaș sau companie are propriul fișier `.db`, în folderul de date al aplicației (`~/.local/share/MagiContract/parti` pe Linux, `%APPDATA%\MagiContract\parti` pe Windows). Acolo sunt datele părții, parcelele și actele. Un contract nou ia părțile alese și copiază datele lor în contract.
 
-Instalare completă: `scripts/instaleaza.sh`. Scriptul verifică dependențele (le instalează cu sudo dacă lipsesc), construiește aplicația, rulează testele și instalează în `~/.local`. Cu `--prefix DIR` alegi alt folder. La prima instalare sub noul nume, datele din `~/.local/share/MagicContract` se copiază în `~/.local/share/MagiContract`, iar folderul vechi rămâne neatins. Instalare manuală: `cmake --install build --prefix ~/.local`. Instalarea pune executabilul, lansatorul din meniu și pictograma. Pictograma este fișierul `resources/icons/magicontract.png` (PNG, de cel puțin 256 × 256 px). Dacă îl adaugi după configurare, rulează din nou `cmake -S . -B build`.
+Clauzele instalate stau în `share/MagiContract/templates`, față de executabil. La pachetul `.deb` este `/usr/share/MagiContract/templates`, după `scripts/instaleaza.sh` este `~/.local/share/MagiContract/templates`, iar pe Windows este în folderul de instalare. Când rulezi din folderul de build, aplicația citește `templates/` din proiect.
+
+Pictograma aplicației pe Linux este `resources/icons/magicontract.png` (PNG, de cel puțin 256 × 256 px). Pe Windows, executabilul și instalatorul folosesc `resources/icons/magicontract.ico`, cu cadre de 16, 32, 48 și 256 px, făcut din același PNG. Dacă adaugi PNG-ul după configurare, rulează din nou `cmake -S . -B build`.
 
 ## Limbă
 
 Interfața este în română. Meniul File are încă etichete în engleză (New, Open, Save As, Import clause, Export selection). Limba interfeței se revede la final.
 
-## Build pe Windows
-
-Urmează după versiunea 1.0.
-
 ## Structură
 
 ```
 docs/          cerințe, arhitectură, schema bazei de date, jurnal AI
+packaging/     lansatorul pentru Linux (magicontract.desktop)
+resources/     pictograma: PNG pentru fereastră, ICO și fișierul .rc pentru executabilul Windows
+scripts/       instalare și pachete: instaleaza.sh, creeaza-deb.sh, creeaza-installer.ps1
 src/core/      logica aplicației, fără ferestre
 src/ui/        interfața Qt: fereastra, editorul, formularul
 tests/         teste automate (Qt Test)
@@ -128,6 +161,7 @@ templates/     clauzele: câte un fișier .txt per clauză
 
 ## Versiuni
 
+- **v1.1**: aplicația rulează pe Windows 11, cu instalator `.exe`. Pe Ubuntu și Debian există pachet `.deb`. Clauzele se instalează împreună cu aplicația. Numele de parte rezervate de Windows (de exemplu „Nul”) primesc prefixul `parte_`.
 - **v1.0**: modelul contractului de arendare, arendatori și arendași salvați cu datele lor, parcele și acte pe arendator, PDF pe A4 cu margini de 20 mm, marcaje în clauze, data de sfârșit calculată, executabil instalabil cu `scripts/instaleaza.sh`.
 - **v0.4**: șabloane în fișiere SQLite, Open recent, backup automat cu restaurare și ștergere, închidere cu confirmare.
 - **v0.3**: biblioteca de clauze, contracte cu text propriu, clienți salvați, interfață în trei panouri.
