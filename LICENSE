@@ -1,0 +1,148 @@
+MagiContract — Acord de licență pentru utilizatorul final (EULA)
+MagiContract — End-User License Agreement (EULA)
+====================================================================
+
+Copyright (c) 2026 MagiContract (Bogdan Mialțu / bogdim07).
+Toate drepturile rezervate. / All Rights Reserved.
+Contact: bogdan.mialtu@stud.acs.upb.ro
+
+====================================================================
+VERSIUNEA ÎN LIMBA ROMÂNĂ
+====================================================================
+
+Acest Acord de licență pentru utilizatorul final („EULA”) reglementează
+descărcarea, instalarea și utilizarea aplicației software MagiContract
+(executabile, instalatoare, resurse, șabloane și documentație, denumite
+colectiv „Aplicația”). Prin instalarea sau utilizarea Aplicației, acceptați
+termenii prezentului Acord.
+
+1. Acordarea licenței
+   Autorul vă acordă o licență limitată, neexclusivă, netransferabilă și
+   revocabilă de a instala și utiliza versiunile oficiale compilate ale
+   Aplicației pe dispozitivele aflate sub controlul dumneavoastră, în
+   limitele ediției puse la dispoziție (Gratuită, Evaluare sau Licență
+   Comercială / Pro, conform termenilor comunicați la distribuire sau
+   achiziție prin canalele oficiale: Microsoft Store, Ubuntu App Center
+   sau Releases oficiale).
+
+2. Drepturi de proprietate intelectuală
+   Aplicația este licențiată, nu vândută. Codul sursă, fișierele binare,
+   structura interfeței, șabloanele proprii, elementele grafice și
+   documentația rămân proprietatea exclusivă a autorului și sunt protejate
+   de legislația privind drepturile de autor și proprietatea intelectuală.
+
+3. Restricții
+   Fără acordul prealabil scris al autorului, NU aveți dreptul să:
+   a) copiați, redistribuiți, publicați pe terțe site-uri (re-hosting),
+      vindeți, închiriați, împrumutați sau sublicențiați Aplicația ori
+      instalatoarele acesteia (gratuit sau contra cost);
+   b) modificați, traduceți sau creați lucrări derivate din Aplicație ori
+      din codul sursă al acesteia;
+   c) eliminați sau alterați notificările de copyright, prezentul EULA ori
+      notificările privind componentele terțe (THIRD_PARTY_LICENSES.txt);
+   d) decompilați, dezasamblați sau supuneți Aplicația ingineriei inverse,
+      CU EXCEPȚIA STRICTĂ a situațiilor permise expres de legea aplicabilă
+      sau de termenii licenței GNU LGPL v3, exclusiv în scopul depanării
+      ori înlocuirii bibliotecilor terțe linkate dinamic (Qt 6).
+
+4. Confidențialitate și funcționare offline
+   - Aplicația funcționează local (offline). Datele contractelor, părților
+     și setărilor sunt stocate exclusiv pe dispozitivul utilizatorului.
+   - Aplicația nu colectează telemetrie și nu transmite date personale către
+     autor sau terți.
+   - Singura conexiune de rețea opțională, declanșată exclusiv manual de
+     utilizator, este preluarea cursului valutar oficial publicat de Banca
+     Națională a României (https://www.bnr.ro/nbrfxrates.xml), procesată
+     strict în memorie fără fișiere temporare.
+
+5. Biblioteci și componente terțe
+   Aplicația utilizează biblioteci terțe linkate dinamic (inclusiv Qt 6 sub
+   licența GNU LGPL v3 și SQLite în domeniul public). Lista completă,
+   drepturile utilizatorului privind înlocuirea bibliotecilor LGPLv3 și
+   textele integrale ale licențelor se află în THIRD_PARTY_LICENSES.txt,
+   licenses/LGPL-3.0.txt și licenses/GPL-3.0.txt, distribuite împreună cu
+   Aplicația.
+
+6. Limitarea răspunderii și caracterul orientativ al modelelor
+   - Aplicația este furnizată „ca atare” („AS IS”), fără nicio garanție
+     expresă sau implicită (inclusiv de vandabilitate ori adecvare pentru
+     un anumit scop), în limita maximă permisă de lege.
+   - Modelele de contracte incluse au caracter strict orientativ și tehnic;
+     Aplicația NU oferă consultanță juridică. Utilizatorul poartă întreaga
+     responsabilitate pentru verificarea legală și corectitudinea tuturor
+     documentelor generate, exportate sau semnate.
+   - Autorul nu răspunde pentru daune directe, indirecte, pierderi de date
+     sau prejudicii comerciale rezultate din utilizarea Aplicației.
+
+7. Încetare și lege aplicabilă
+   Licența încetează automat dacă încălcați oricare dintre termenii
+   prezentului Acord; la încetare aveți obligația de a dezinstala Aplicația.
+   Prezentul Acord este guvernat de legislația din România și Uniunea
+   Europeană.
+
+====================================================================
+ENGLISH VERSION
+====================================================================
+
+This End-User License Agreement ("EULA") governs the download, installation,
+and use of the MagiContract software application (binaries, installers,
+assets, templates, and documentation, collectively the "Software"). By
+installing or using the Software, you agree to be bound by this Agreement.
+
+1. License Grant
+   The author grants you a limited, non-exclusive, non-transferable,
+   revocable license to install and use official compiled releases of the
+   Software on devices under your control, in accordance with the edition
+   provided or purchased (Free, Evaluation, or Commercial / Pro License,
+   as stated upon distribution or purchase via official channels including
+   Microsoft Store, Ubuntu App Center, or official Releases).
+
+2. Intellectual Property
+   The Software is licensed, not sold. All source code, compiled binaries,
+   user interface design, proprietary templates, icons, and documentation
+   remain the exclusive property of the author and are protected by
+   applicable copyright and intellectual property laws.
+
+3. Restrictions
+   Without the author's prior written consent, you may NOT:
+   a) copy, redistribute, re-host, sell, rent, lease, lend, or sublicense
+      the Software or its installers (whether free of charge or for a fee);
+   b) modify, adapt, or create derivative works of the Software or its
+      source code;
+   c) remove or alter any copyright notice, this EULA, or third-party
+      license notices (THIRD_PARTY_LICENSES.txt);
+   d) reverse engineer, decompile, or disassemble the Software, EXCEPT
+      strictly to the extent expressly permitted by mandatory applicable
+      law or by the GNU LGPL v3 solely for debugging modifications to, or
+      relinking, the dynamically linked third-party libraries (Qt 6).
+
+4. Privacy & Offline Operation
+   - The Software operates locally (offline). Contract records, parties,
+     and preferences are stored exclusively on the user's device.
+   - The Software collects no telemetry and transmits no personal data to
+     the author or third parties.
+   - The only optional network request, triggered strictly on explicit user
+     action, retrieves the public official exchange rate XML feed from the
+     National Bank of Romania (https://www.bnr.ro/nbrfxrates.xml) and
+     processes it strictly in memory without temporary files.
+
+5. Third-Party Components
+   The Software dynamically links third-party libraries (including Qt 6
+   under GNU LGPL v3 and SQLite in the Public Domain). Full details,
+   relinking rights under LGPL v3, and complete license texts are provided
+   in THIRD_PARTY_LICENSES.txt, licenses/LGPL-3.0.txt, and
+   licenses/GPL-3.0.txt bundled with the Software.
+
+6. Disclaimer & Limitation of Liability
+   - The Software is provided "AS IS", without warranty of any kind,
+     express or implied, to the maximum extent permitted by law.
+   - Included contract templates are drafting models only and do NOT
+     constitute legal advice. Users are solely responsible for legal review
+     and accuracy of all generated, exported, or signed documents.
+   - The author shall not be liable for any direct, indirect, incidental,
+     or consequential damages arising from the use of the Software.
+
+7. Termination & Governing Law
+   This license terminates automatically if you breach any term of this
+   Agreement, upon which you must uninstall the Software. This Agreement is
+   governed by the laws of Romania and the European Union.

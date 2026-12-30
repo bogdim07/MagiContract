@@ -1,0 +1,58 @@
+MagiContract — Licențe și notificări pentru componente terțe
+MagiContract — Third-Party Licenses and Notices
+====================================================================
+
+Aplicația MagiContract în sine este protejată prin drepturi de autor
+(vezi fișierul LICENSE — EULA / All Rights Reserved), dar utilizează
+următoarele biblioteci terțe open-source / din domeniul public:
+
+--------------------------------------------------------------------
+1. Qt 6 (Qt Core, Qt Gui, Qt Widgets, Qt Sql, Qt PrintSupport,
+         Qt Network)
+--------------------------------------------------------------------
+Licență: GNU Lesser General Public License, versiunea 3 (LGPLv3),
+         împreună cu GNU General Public License, versiunea 3 (GPLv3).
+Textele integrale incluse cu aplicația:
+  - licenses/LGPL-3.0.txt
+  - licenses/GPL-3.0.txt
+Link-uri oficiale:
+  - https://www.gnu.org/licenses/lgpl-3.0.html
+  - https://www.gnu.org/licenses/gpl-3.0.html
+Codul sursă oficial Qt 6:
+  - https://download.qt.io/official_releases/qt/
+
+Notă de conformitate LGPLv3:
+- MagiContract utilizează toate modulele Qt 6 exclusiv prin linkare
+  dinamică (biblioteci partajate .dll pe Windows / .so pe Linux).
+- Nu au fost aduse modificări codului sursă Qt 6.
+- Utilizatorii au dreptul tehnic și legal de a înlocui bibliotecile Qt 6
+  din folderul de instalare al aplicației (sau din sistem pe Linux) cu
+  versiuni compatibile binar compilate de ei înșiși, conform secțiunii
+  4(d) din LGPLv3.
+- Conexiunile HTTPS opționale (Qt Network, pentru cursul oficial BNR)
+  folosesc backend-ul TLS nativ al platformei: Schannel pe Windows 11 și
+  plugin-ul OpenSSL de sistem (libqt6network6) pe Linux/Ubuntu.
+
+--------------------------------------------------------------------
+2. SQLite (via driverul Qt QSQLITE)
+--------------------------------------------------------------------
+Licență: Public Domain (Domeniul public)
+Website: https://www.sqlite.org/copyright.html
+
+--------------------------------------------------------------------
+3. Runtime GCC / MinGW-w64 (pachetul Windows: libstdc++-6.dll,
+   libgcc_s_seh-1.dll, libwinpthread-1.dll)
+--------------------------------------------------------------------
+- libstdc++ și libgcc: GNU General Public License v3 cu
+  GCC Runtime Library Exception v3.1
+  https://www.gnu.org/licenses/gcc-exception-3.1.html
+- winpthreads (MinGW-w64): MIT / BSD-style license
+  https://www.mingw-w64.org/
+
+--------------------------------------------------------------------
+4. Fonturi de sistem recomandate pe Linux (neincluse în binar)
+--------------------------------------------------------------------
+- Liberation Fonts (SIL Open Font License 1.1) — pachet sistem
+  recomandat pe Ubuntu/Debian (`fonts-liberation`).
+- DejaVu Fonts (Bitstream Vera / Public Domain) — pachet sistem
+  opțional pe Ubuntu/Debian (`fonts-dejavu-core`).
