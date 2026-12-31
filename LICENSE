@@ -52,7 +52,7 @@ termenii prezentului Acord.
      autor sau terți.
    - Singura conexiune de rețea opțională, declanșată exclusiv manual de
      utilizator, este preluarea cursului valutar oficial publicat de Banca
-     Națională a României (https://www.bnr.ro/nbrfxrates.xml), procesată
+     Națională a României (https://curs.bnr.ro/nbrfxrates.xml), procesată
      strict în memorie fără fișiere temporare.
 
 5. Biblioteci și componente terțe
@@ -123,7 +123,7 @@ installing or using the Software, you agree to be bound by this Agreement.
      the author or third parties.
    - The only optional network request, triggered strictly on explicit user
      action, retrieves the public official exchange rate XML feed from the
-     National Bank of Romania (https://www.bnr.ro/nbrfxrates.xml) and
+     National Bank of Romania (https://curs.bnr.ro/nbrfxrates.xml) and
      processes it strictly in memory without temporary files.
 
 5. Third-Party Components

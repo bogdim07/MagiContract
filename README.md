@@ -1,15 +1,19 @@
 # MagiContract
 
-[![Snap Store](https://img.shields.io/badge/Ubuntu%20App%20Center%20%2F%20Snap%20Store-Disponibil%20(v2.0.0)-E95420?logo=ubuntu&logoColor=white)](https://snapcraft.io/magicontract)
-[![Microsoft Store](https://img.shields.io/badge/Microsoft%20Store%20(Windows%2011)-%C3%8En%20curs%20de%20verificare-0078D4?logo=windows&logoColor=white)](https://github.com/bogdim07/MagiContract/releases/latest)
-[![GitHub Release](https://img.shields.io/badge/GitHub%20Releases-v2.0.0%20(.exe%20%2B%20.deb)-2EA44F?logo=github&logoColor=white)](https://github.com/bogdim07/MagiContract/releases/tag/v2.0.0)
+[![Snap Store](https://img.shields.io/badge/Ubuntu%20App%20Center%20%2F%20Snap%20Store-Disponibil%20(v2.0.1)-E95420?logo=ubuntu&logoColor=white)](https://snapcraft.io/magicontract)
+[![Microsoft Store](https://img.shields.io/badge/Microsoft%20Store%20(Windows%2011)-Disponibil%20(v2.0.1)-0078D4?logo=windows&logoColor=white)](https://apps.microsoft.com/detail/9nxhm5t0f4q2)
+[![GitHub Release](https://img.shields.io/badge/GitHub%20Releases-v2.0.1%20(.exe%20%2B%20.deb)-2EA44F?logo=github&logoColor=white)](https://github.com/bogdim07/MagiContract/releases/tag/v2.0.1)
 [![License](https://img.shields.io/badge/Licen%C8%9B%C4%83-Proprietary%20(EULA)-555555)](LICENSE)
 
 **MagiContract** este o aplicație desktop offline (**Ubuntu & Windows 11**) pentru redactarea, gestionarea și exportul contractelor în format **PDF A4**, **Word (`.docx`)**, **CSV (Excel)** și **Tipărire directă** — cu 7 tipuri complete și independente de contracte.
 
 > Acest repository public găzduiește prezentarea oficială, [Politica de confidențialitate](PRIVACY.md), licențele ([EULA](LICENSE) & [LGPLv3](THIRD_PARTY_LICENSES.txt)), secțiunea de [Issues / Feedback](https://github.com/bogdim07/MagiContract/issues) și [pachetele oficiale precompilate (Releases)](https://github.com/bogdim07/MagiContract/releases/latest).
 
-[![Descarcă din Snap Store](https://snapcraft.io/en/dark/install.svg)](https://snapcraft.io/magicontract)
+<p>
+  <a href="https://snapcraft.io/magicontract"><img src="https://snapcraft.io/en/dark/install.svg" height="48" alt="Descarcă din Snap Store" /></a>
+  &nbsp;
+  <a href="https://apps.microsoft.com/detail/9nxhm5t0f4q2"><img src="https://get.microsoft.com/images/en-us%20dark.svg" height="48" alt="Descarcă din Microsoft Store" /></a>
+</p>
 
 ---
 
@@ -66,12 +70,16 @@
   Funcționează pe **Ubuntu 22.04, 24.04, 26.04** și orice distribuție Linux cu `snapd`, cu actualizări automate incluse.
 - **Alternativă manuală (`.deb` pentru Ubuntu 26.04+):** descarcă `magicontract_<versiune>_amd64.deb` din [GitHub Releases](https://github.com/bogdim07/MagiContract/releases/latest) și instalează cu `sudo apt install ./magicontract_<versiune>_amd64.deb`.
 
-### Windows 11
+### Windows 11 (disponibil acum)
 
-- **Microsoft Store:** *în curs de verificare / certificare* — linkul direct către Microsoft Store va fi adăugat aici imediat după aprobare.
-- **Instalator oficial (disponibil acum):** descarcă `MagiContract-<versiune>-win64-setup.exe` din [GitHub Releases](https://github.com/bogdim07/MagiContract/releases/latest) și rulează-l.
+- **Microsoft Store (recomandat — disponibil acum):** caută **`MagiContract`** direct în **Microsoft Store**, deschide [pagina oficială Microsoft Store](https://apps.microsoft.com/detail/9nxhm5t0f4q2) sau rulează în terminal:
+  ```powershell
+  winget install 9NXHM5T0F4Q2
+  ```
+  Pachet certificat și semnat oficial de Microsoft Store (fără avertisment SmartScreen), cu actualizări automate incluse.
+- **Alternativă manuală (instalator `.exe`):** descarcă `MagiContract-2.0.1-win64-setup.exe` din [GitHub Releases](https://github.com/bogdim07/MagiContract/releases/latest) și rulează-l.
   - Instalează per-user în `%LOCALAPPDATA%\Programs\MagiContract` (fără drepturi de administrator), adaugă scurtături pe Desktop și în meniul Start și detectează automat actualizările păstrând toate datele.
-  - **Notă Windows SmartScreen:** până la certificarea Microsoft Store (instalatorul `.exe` nefiind încă semnat cu un certificat EV comercial), Windows poate afișa la prima rulare fereastra *„Windows a protejat PC-ul”* (*Windows protected your PC*). Apasă **Mai multe informații** (*More info*) → **Rulați oricum** (*Run anyway*) pentru a continua instalarea.
+  - **Notă Windows SmartScreen (doar pentru `.exe`-ul din GitHub Releases):** deoarece instalatorul `.exe` standalone nu este semnat cu certificat EV separat, Windows poate afișa la prima rulare fereastra *„Windows a protejat PC-ul”* (*Windows protected your PC*). Apasă **Mai multe informații** (*More info*) → **Rulați oricum** (*Run anyway*), sau instalează versiunea semnată oficial din [Microsoft Store](https://apps.microsoft.com/detail/9nxhm5t0f4q2).
 
 ### Unde stau datele tale (100% locale)
 
@@ -91,6 +99,7 @@
 
 ## Versiuni
 
+- **v2.0.1 (Windows 11 — Microsoft Store & `.exe` + Ubuntu)**: actualizează sursa oficială a cursului valutar BNR la noul subdomeniu dedicat (`https://curs.bnr.ro/nbrfxrates.xml`), rezolvând eroarea de interpretare XML de la preluarea automată a cursului BNR, adaugă pagina oficială **Microsoft Store** ([`9NXHM5T0F4Q2`](https://apps.microsoft.com/detail/9nxhm5t0f4q2)) și pachetul actualizat `MagiContract-2.0.1-win64-setup.exe`.
 - **v2.0.0 (Release oficial — Ubuntu App Center + Windows 11 & Ubuntu `.deb`)**: toate cele 7 tipuri complete și independente de contracte, constructor modular de clauze, bară live de statistici, backup automat și manual complet, **TVA actualizat (21% / 11%) și Taxare inversă (art. 331 CF & art. 278(2) UE)**, **Dark Mode nativ Qt 6**, **Tutorial interactiv (12 pași RO/EN)**, dialog **Despre și contact** cu vizualizator EULA/LGPLv3 și pachete oficiale pentru Ubuntu App Center (`magicontract`), Ubuntu `.deb` și Windows 11 `.exe`.
 
 ---
